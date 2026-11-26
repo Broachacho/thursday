@@ -18,7 +18,7 @@ class BarangayController extends Controller
             ->when($q !== '', fn ($query) => $query->where('name','like','%'.$q.'%'))
             ->when($status === 'active', fn ($query) => $query->where('is_active',true))
             ->when($status === 'inactive', fn ($query) => $query->where('is_active',false))
-            ->orderBy('name')->get();
+            ->orderBy('name')->paginate(10)->withQueryString();
 
         return view('admin.barangays', compact('barangays','q','status'));
     }

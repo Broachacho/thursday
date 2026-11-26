@@ -18,23 +18,6 @@
       region.appendChild(item);
       setTimeout(()=>item.remove(),4000);
     },
-    loadingButton(button,label="Submitting..."){
-      if(!button||button.dataset.loading==="1") return ()=>{};
-      button.dataset.loading="1";
-      const original=button.innerHTML;
-      button.disabled=true;
-      button.innerHTML='<span aria-hidden="true">◌</span> '+label;
-      return ()=>{
-        button.disabled=false;
-        button.innerHTML=original;
-        delete button.dataset.loading;
-      };
-    },
-    async submitWithDelay(form,button){
-      const restore=this.loadingButton(button,"Submitting...");
-      await new Promise(resolve=>setTimeout(resolve,600));
-      return ()=>{restore();form.submit();};
-    },
     makeSortable(table){
       if(!table)return;
       table.querySelectorAll("thead th").forEach((header,index)=>{
@@ -95,6 +78,20 @@
 
   document.addEventListener("DOMContentLoaded",()=>{
     document.querySelectorAll("table[data-sortable]").forEach(table=>window.UI.makeSortable(table));
+    document.querySelectorAll("tr[data-href]").forEach(row=>{
+      row.setAttribute("tabindex","0");
+      row.setAttribute("role","link");
+      row.addEventListener("click",event=>{
+        if(!event.target.closest("a,button,input,select,textarea,[contenteditable='true']"))window.location.assign(row.dataset.href);
+      });
+      row.addEventListener("keydown",event=>{
+        if(event.target!==row&&event.target.closest("a,button,input,select,textarea,[contenteditable='true']"))return;
+        if(event.key==="Enter"||event.key===" "){
+          event.preventDefault();
+          window.location.assign(row.dataset.href);
+        }
+      });
+    });
     document.querySelectorAll("dialog,.modal-back").forEach(panel=>window.UI.trapFocus(panel));
     document.querySelectorAll("input[required],select[required],textarea[required]").forEach(field=>{
       const label=document.querySelector('label[for="'+CSS.escape(field.id)+'"]');
@@ -180,16 +177,5 @@
         });
       });
     }
-    form.addEventListener("submit",event=>{
-      const button=form.querySelector('[type="submit"]:not([data-no-loading])');
-      if(!button||button.dataset.loading==="1")return;
-      event.preventDefault();
-      const restore=window.UI.loadingButton(button);
-      setTimeout(()=>{
-        restore();
-        if(serverValidation||form.checkValidity()){HTMLFormElement.prototype.submit.call(form);}
-        else form.reportValidity();
-      },600);
-    });
   });
 })();

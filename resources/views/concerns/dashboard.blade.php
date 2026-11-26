@@ -31,11 +31,6 @@
     </div>
   </section>
 
-  <details class="card dashboard-how">
-    <summary><b>What happens next?</b></summary>
-    <p class="sub">Submit a concern, receive a reference number, wait for analysis and ordinance matching, then municipal staff review the result.</p>
-  </details>
-
   <section class="card dashboard-recent" id="recent-concerns" aria-labelledby="recent-concerns-title">
     <div class="card-head">
       <div>

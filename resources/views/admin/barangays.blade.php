@@ -20,6 +20,21 @@
 @if(! $barangay->is_active)<form class="inline" method="POST" action="{{ route('admin.barangays.destroy',$barangay) }}">@csrf @method('DELETE')<button type="submit" class="btn small-btn danger">Delete</button></form>@endif</td></tr>
 @empty<tr><td colspan="5" class="empty">No barangays match the filters.</td></tr>@endforelse
 </tbody></table>
+<div class="row-split small muted">
+  <span>
+    @if($barangays->hasPages())
+      Showing {{ $barangays->firstItem() }}–{{ $barangays->lastItem() }} of {{ $barangays->total() }} barangays
+    @else
+      Showing all {{ $barangays->total() }} {{ \Illuminate\Support\Str::plural('barangay', $barangays->total()) }}
+    @endif
+  </span>
+  @if($barangays->hasPages())
+    <span class="pager">
+      @if($barangays->onFirstPage())<span>Previous</span>@else<a href="{{ $barangays->previousPageUrl() }}">Previous</a>@endif
+      @if($barangays->hasMorePages())<a href="{{ $barangays->nextPageUrl() }}">Next</a>@else<span>Next</span>@endif
+    </span>
+  @endif
+</div>
 </section>
 @foreach($barangays as $barangay)
 <dialog id="edit-b-{{ $barangay->id }}" class="dialog"><form method="POST" action="{{ route('admin.barangays.update',$barangay) }}" class="stack">@csrf @method('PUT')<h2>Edit barangay</h2>

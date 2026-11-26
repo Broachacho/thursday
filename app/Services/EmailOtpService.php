@@ -19,7 +19,13 @@ class EmailOtpService
     /** Generate and email a new six-digit code. */
     public function send(string $email, string $purpose): void
     {
-        if (! in_array($purpose, ['citizen_registration', 'staff_registration', 'password_reset'], true)) {
+        if (! in_array($purpose, [
+            'citizen_registration',
+            'staff_registration',
+            'password_reset',
+            'account_email',
+            'account_mobile',
+        ], true)) {
             throw ValidationException::withMessages([
                 'otp' => 'The verification request is invalid. Please try again.',
             ]);

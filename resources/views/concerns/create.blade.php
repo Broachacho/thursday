@@ -1,6 +1,5 @@
 @extends('layouts.citizen')
 @section('title', 'Submit a Concern')
-@section('main-container-class', 'concern-main-container')
 
 @section('content')
 @php
@@ -92,21 +91,13 @@
       <div class="concern-form-bottom">
         <div class="notice concern-advisory">Your report supports municipal review. Ordinance suggestions are not legal advice or a promise of resolution.</div>
         <div class="actions">
-          <button type="submit" class="btn primary">Review concern →</button>
+          <button type="submit" class="btn primary">Review concern &rarr;</button>
           <button type="submit" class="btn" form="clear-form">Clear form</button>
         </div>
       </div>
     </div>
   </form>
   <form id="clear-form" method="POST" action="{{ route('concerns.clear') }}">@csrf @method('DELETE')</form>
-
-  <aside class="side">
-    <div class="card next">
-      <h3>What happens next?</h3>
-      <ol><li>Receive your reference number</li><li>Analyze your concern</li><li>Find relevant demo ordinances</li><li>Staff review the match</li></ol>
-      <p>You stay informed with a simple four-stage tracker.</p>
-    </div>
-  </aside>
 </div>
 @endsection
 

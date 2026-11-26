@@ -32,6 +32,7 @@ a{color:inherit;text-decoration:none}
 .link-btn{background:none;border:0;padding:6px 0 0;color:var(--navy);font:inherit;cursor:pointer}
 
 .main{flex:1;max-width:980px;padding:32px 40px 64px}
+.role-main.admin-main{width:100%;max-width:1280px;padding:24px 32px 48px}
 .crumbs{color:var(--muted);font-size:12px}
 h1{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:6px 0 4px}
 h2{font-size:16px;font-weight:600;margin:0}
@@ -51,6 +52,19 @@ h3{font-size:15px;font-weight:600;margin:22px 0 2px}
 .health-grid>.card>.top-rule{margin-top:auto}
 .health-grid>.card:hover{border-color:#b9c9e0;box-shadow:0 6px 16px rgba(11,42,91,.08)}
 .health-grid>.card>p.muted{margin:4px 0 0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.kpi-grid>.kpi-card{min-width:0;margin-bottom:0;padding:16px 18px;border:1px solid rgba(42,90,140,.22);border-radius:12px;background:var(--blue-bg);box-shadow:0 3px 12px rgba(20,32,54,.04);transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
+.kpi-grid>.kpi-card:hover{border-color:var(--blue);background:#edf5ff;box-shadow:0 8px 18px rgba(42,90,140,.12)}
+.kpi-value{margin:0;color:var(--blue);font-size:28px;font-weight:700;line-height:1.1}
+.kpi-label{margin:6px 0 0;font-size:12px;font-weight:400;line-height:1.45;color:var(--muted)}
+.kpi-detail{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
+.account-filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(145px,1fr) minmax(145px,1fr) auto auto;align-items:center;gap:10px}
+.account-filters input[type=search],.account-filters select{width:100%;min-width:0;height:42px}
+.account-filters .btn{white-space:nowrap}
+.audit-meta{margin-top:8px}
+.audit-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;align-items:center;gap:12px;margin-top:8px}
+.audit-filters input[type=search]{width:100%;min-width:0;height:42px}
+.audit-filters .btn{display:inline-flex;min-width:64px;align-items:center;justify-content:center;white-space:nowrap}
 .health-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .health-toolbar{align-items:center}
 .health-live-status{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink)}
@@ -144,6 +158,9 @@ select{width:auto;min-width:130px;padding:7px 10px}
 .dialog-wide{width:min(600px,92vw)}
 .dialog::backdrop{background:rgba(20,24,40,.4)}
 .actions{display:flex;justify-content:flex-end;gap:10px}
+.edit-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
+.edit-dialog-footer .actions{margin-left:auto}
+.edit-toggle-form{margin:0}
 .members-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
 
 /* Auth / Sign-in Card */
@@ -166,13 +183,30 @@ select{width:auto;min-width:130px;padding:7px 10px}
 form.row-split{flex-wrap:wrap}
 .row-split input[type=search]{flex:1 1 220px;min-width:0}
 
+@media (max-width:1120px){
+  .role-main.admin-main{padding:24px}
+}
+
+@media (max-width:1023px){
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 @media (max-width:760px){
   .whoami{margin:0 0 0 auto;border:0;padding:0}
   .main{padding:20px 16px 48px}
+  .role-main.admin-main{padding:20px 16px 48px}
   .grid-2{grid-template-columns:1fr}
+  .account-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .account-filters input[type=search]{grid-column:1/-1}
+  .audit-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .audit-filters input[type=search]{grid-column:1/-1}
   .health-toolbar{align-items:flex-start;flex-direction:column}
   .health-controls{width:100%;justify-content:space-between}
   .row-split input[type=search]{flex-basis:100%}
+}
+
+@media (max-width:639px){
+  .kpi-grid{grid-template-columns:1fr}
 }
 .side-brand{display:flex;align-items:center;gap:10px;padding:14px 14px;border-bottom:1px solid rgba(255,255,255,.12);color:#fff;text-decoration:none}
 .brand-seal{width:34px;height:34px;object-fit:contain;border-radius:50%;background:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(29,33,48,.12);flex:none;display:block}

@@ -39,7 +39,7 @@
     ][$last];
     $badge = in_array($last, [0, 3]) ? [$last === 0 ? 'Received' : 'Reviewed', 'received'] : ['Needs review', 'review'];
 @endphp
-<div class="grid" style="grid-template-columns:minmax(0,1fr) 300px">
+<div class="grid">
   <section class="card">
     <div class="card-head">
       <div class="ref-label">Concern status</div>
@@ -80,7 +80,7 @@
       <div class="chips">
         @foreach($concern->categoryKeys() as $k)<span class="chip {{ $cats[$k]['cls'] }}">{{ $cats[$k]['label'] }}</span>@endforeach
       </div>
-      <div class="meta">Photo: {{ $concern->photo_name ?: 'None attached' }}</div>
+      <div class="meta photo-meta">Photo: {{ $concern->photo_name ?: 'None attached' }}</div>
       <div class="foot">Submitted {{ $fmt($concern->submitted_at) }}</div>
     </div>
     <div class="card handy">

@@ -33,7 +33,6 @@
                 @if($u->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">Dashboard</a>
                 @endif
-                <a href="{{ route('account.settings') }}" class="nav-link {{ request()->routeIs('account.settings', 'admin.password.*') ? 'active' : '' }}">Account Settings</a>
                 @if($u->isAdmin())
                     <a href="{{ route('admin.audit.index') }}" class="nav-link {{ request()->routeIs('admin.audit.*') ? 'active' : '' }}">Audit trail / History</a>
                 @endif
@@ -52,7 +51,7 @@
         </div>
     </header>
 
-    <main class="main role-main" id="main-content">
+    <main class="main role-main admin-main" id="main-content">
         <div class="card-head"><div class="crumbs">Workspace &nbsp;/&nbsp; @yield('heading')</div></div>
         <h1>@yield('heading')</h1>
         @if(trim($__env->yieldContent('lead')) !== '')

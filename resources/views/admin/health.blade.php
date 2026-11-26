@@ -13,6 +13,32 @@
     <a href="{{ request()->fullUrl() }}" class="btn">Refresh status</a>
   </div>
 </div>
+<div class="kpi-grid">
+  <section class="card kpi-card">
+    <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($totalUsers) : '—' }}</div>
+    <h2 class="kpi-label">Total Users</h2>
+    @if($kpiMetricsAvailable)
+      <p class="kpi-detail">+{{ number_format($newUsersThisMonth) }} this month</p>
+    @else
+      <p class="kpi-detail">Count unavailable</p>
+    @endif
+  </section>
+  <section class="card kpi-card">
+    <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($citizenCount) : '—' }}</div>
+    <h2 class="kpi-label">Citizens</h2>
+    <p class="kpi-detail">Registered citizen accounts</p>
+  </section>
+  <section class="card kpi-card">
+    <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($sbMemberCount) : '—' }}</div>
+    <h2 class="kpi-label">SB Members</h2>
+    <p class="kpi-detail">Active council</p>
+  </section>
+  <section class="card kpi-card">
+    <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($totalConcerns) : '—' }}</div>
+    <h2 class="kpi-label">Total Concerns</h2>
+    <p class="kpi-detail">{{ $kpiMetricsAvailable ? number_format($resolvedConcerns).' resolved' : 'Count unavailable' }}</p>
+  </section>
+</div>
 <div class="grid-2 health-grid">
   <section class="card">
     <div class="health-card-heading">

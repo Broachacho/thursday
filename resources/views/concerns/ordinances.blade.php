@@ -10,17 +10,23 @@
   <button type="submit" class="btn primary">Search</button>
 </form>
 <section class="card">
-  <table class="dtable responsive-table" data-sortable>
-    <caption>Demo ordinances</caption>
-    <thead><tr><th scope="col">Number</th><th scope="col">Title</th><th scope="col">Category</th></tr></thead>
-    <tbody>
-    @forelse($ordinances as $ordinance)
-      <tr><td data-label="Number"><a class="ref-link" href="{{ route('concerns.ordinance',$ordinance) }}">{{ $ordinance->number }}</a></td><td data-label="Title">{{ $ordinance->title }}</td><td data-label="Category">{{ $cats[$ordinance->category]['label'] ?? $ordinance->category }}</td></tr>
-    @empty
-      <tr><td colspan="3" class="empty">No demo ordinances match your search.</td></tr>
-    @endforelse
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table class="dtable responsive-table" data-sortable>
+      <caption>Ordinance register</caption>
+      <thead><tr><th scope="col">Number</th><th scope="col">Title</th><th scope="col">Category</th></tr></thead>
+      <tbody>
+      @forelse($ordinances as $ordinance)
+        <tr class="clickable" data-href="{{ route('concerns.ordinance', $ordinance) }}">
+          <td data-label="Number"><a class="ref-link" href="{{ route('concerns.ordinance', $ordinance) }}">{{ $ordinance->number }}</a></td>
+          <td data-label="Title">{{ $ordinance->title }}</td>
+          <td data-label="Category"><span class="badge blue">{{ $cats[$ordinance->category]['label'] ?? $ordinance->category }}</span></td>
+        </tr>
+      @empty
+        <tr><td colspan="3" class="empty">No demo ordinances match your search.</td></tr>
+      @endforelse
+      </tbody>
+    </table>
+  </div>
   {{ $ordinances->links() }}
 </section>
 @endsection

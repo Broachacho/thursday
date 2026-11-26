@@ -58,6 +58,11 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     Route::get('/account/profile', [AccountController::class, 'profile'])->name('account.profile');
     Route::get('/account/settings', [AccountController::class, 'settings'])->name('account.settings');
     Route::put('/account/settings/password', [AccountController::class, 'updatePassword'])->name('account.settings.update');
+    Route::post('/account/settings/contact/send-code', [AccountController::class, 'sendContactCode'])
+        ->middleware('throttle:3,1')->name('account.settings.contact.send');
+    Route::post('/account/settings/contact/verify', [AccountController::class, 'verifyContactCode'])
+        ->middleware('throttle:6,1')->name('account.settings.contact.verify');
+    Route::delete('/account/settings/deactivate', [AccountController::class, 'deactivate'])->name('account.settings.deactivate');
 });
 
 Route::middleware('auth')->group(function () {
@@ -114,8 +119,7 @@ Route::get('staff/map-data', [Staff\DashboardController::class, 'mapData'])
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.session', 'active', 'permission:admin'])->group(function () {
     Route::get('/', SystemHealthController::class)->name('dashboard');
     Route::get('overview', OverviewController::class)->name('overview');
-    Route::get('password', fn () => redirect()->route('account.settings'))->name('password.edit');
-    Route::put('password', [AccountController::class, 'updatePassword'])->name('password.update');
+    Route::get('password', fn () => redirect()->route('admin.members.index'))->name('password.edit');
     Route::get('audit', [AuditController::class, 'index'])->name('audit.index');
     Route::get('audit/export', [AuditController::class, 'export'])->name('audit.export');
     Route::get('accounts', [MemberController::class, 'index'])->name('members.index');
@@ -127,7 +131,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.session', 'act
     Route::post('accounts/{member}/approve', [MemberController::class, 'approve'])->name('members.approve');
     Route::post('accounts/{member}/decline', [MemberController::class, 'decline'])->name('members.decline');
     Route::post('accounts/{member}/toggle', [MemberController::class, 'toggle'])->name('members.toggle');
-    Route::post('accounts/{member}/reset-password', [MemberController::class, 'resetPassword'])->name('members.reset-password');
+    Route::post('accounts/{member}/change-password', [MemberController::class, 'changePassword'])
+        ->middleware('throttle:6,1')->name('members.change-password');
     Route::get('health', fn () => redirect()->route('admin.dashboard'))->name('health');
     Route::get('barangays', [BarangayController::class, 'index'])->name('barangays.index');
     Route::post('barangays', [BarangayController::class, 'store'])->name('barangays.store');

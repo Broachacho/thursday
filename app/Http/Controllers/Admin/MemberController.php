@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /** Admin page for checking and removing accounts. */
@@ -302,19 +303,25 @@ class MemberController extends Controller
         return back()->with('status','Municipal staff account declined.');
     }
 
-    public function resetPassword(Request $request, User $member)
+    public function changePassword(Request $request, User $member)
     {
-        $request->validate([
-            'confirm_reset' => ['required','accepted'],
-        ], ['confirm_reset.accepted'=>'Confirm the password reset before continuing.']);
-        $temporary = TemporaryPasswordGenerator::generate();
-        $member->forceFill([
-            'password' => Hash::make($temporary),
-            'password_changed_at' => now(),
-        ])->save();
-        AuditLogger::security('Temporary password set',$member->username);
+        $data = $request->validateWithBag('changePassword', [
+            'change_password_member_id' => ['required', 'in:'.$member->id],
+            'password' => ['required', 'confirmed', Password::min(8)->numbers()->symbols()],
+        ], [
+            'change_password_member_id.in' => 'The account selection is invalid. Please try again.',
+            'password.confirmed' => 'The two passwords do not match.',
+            'password.min' => 'Use at least 8 characters.',
+        ]);
 
-        return back()->with('status','Temporary password created. It is shown once.')->with('temporary_password',$temporary);
+        $member->forceFill([
+            'password' => Hash::make($data['password']),
+            'password_changed_at' => now(),
+            'must_change_password' => false,
+        ])->save();
+        AuditLogger::security('Account password changed', $member->username);
+
+        return back()->with('status', 'Password changed for '.$member->username.'.');
     }
 
     /** Check accounts (read-only: no role changes, no new accounts). */

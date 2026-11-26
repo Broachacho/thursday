@@ -20,11 +20,11 @@
         <a class="btn" href="{{ route('admin.audit.export', ['tab' => $tab, 'q' => $filters['q'], 'user' => $filters['user']]) }}">Export CSV</a>
     </div>
 
-    <div class="row-split small">
+    <div class="row-split small audit-meta">
         <span>Last {{ $days }} days</span>
         <span class="muted">{{ $logs->total() }} {{ \Illuminate\Support\Str::plural('event', $logs->total()) }}</span>
     </div>
-    <form class="row-split mt" method="GET">
+    <form class="audit-filters" method="GET">
         <input type="hidden" name="tab" value="{{ $tab }}">
         <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Search event or detail" aria-label="Search audit log">
         <input type="search" name="user" value="{{ $filters['user'] }}" placeholder="Filter by user" aria-label="Filter by user">

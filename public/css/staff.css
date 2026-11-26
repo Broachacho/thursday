@@ -159,6 +159,18 @@ a.stat:focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
 .concern-photo a{display:grid;width:100%;aspect-ratio:16/10;min-height:0;place-items:center;padding:6px;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fafbfd}
 .concern-photo img{display:block;width:100%;height:100%;object-fit:contain}
 .concern-photo figcaption{margin-top:6px;overflow-wrap:anywhere}
+.role-main .concern-detail .concern-detail-summary.card:not(.flush):not(.dark-card){padding:12px 16px}
+.concern-detail-summary .refnum{font-size:22px;margin:0}
+.concern-detail-summary .meta-row{margin-bottom:6px;gap:4px 10px}
+.role-main .concern-detail .concern-detail-grid .card:not(.flush):not(.dark-card){padding:14px}
+.concern-detail-grid .cand{padding:10px}
+.concern-detail-grid .cand+.cand{margin-top:8px}
+.concern-detail-grid .pct{margin:5px 0}
+.concern-detail-grid .concern-evidence.has-photo{grid-template-columns:minmax(0,1fr) minmax(140px,180px);gap:10px}
+.concern-detail-grid .section-text{font-size:13px;line-height:1.45;padding:10px;margin:6px 0 8px}
+.concern-detail-grid .concern-photo{margin:6px 0 8px}
+.concern-detail-grid .eyebrow.mt{margin-top:10px}
+.concern-detail-grid .callout{padding:9px 11px;font-size:11px}
 .timeline{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
 .timeline li{position:relative;padding:0 0 14px 14px;font-size:12px}
 .timeline li::before{content:"";position:absolute;left:-21px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--navy);border:2px solid #fff}
@@ -173,7 +185,7 @@ a.stat:focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
 
 /* ---------- Dashboard heatmap ---------- */
 .heat-wrap{display:block;margin-top:10px}
-.map{position:relative;height:350px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#edf2f7}
+.map{position:relative;z-index:0;isolation:isolate;height:350px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#edf2f7}
 .map-load-error{height:100%;display:grid;place-items:center;color:var(--muted);font-size:12px}
 .map-load-error .btn{margin-left:8px}
 .concern-marker-wrap{background:none;border:none}
@@ -236,6 +248,7 @@ body.auth{background:var(--navy);min-height:100vh;display:grid;place-items:cente
 }
 @media(max-width:620px){
   .concern-evidence.has-photo{grid-template-columns:1fr}
+  .concern-detail-grid .concern-evidence.has-photo{grid-template-columns:1fr}
   .concern-photo{width:min(100%,360px)}
 }
 @media(max-width:420px){

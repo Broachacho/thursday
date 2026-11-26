@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Concern;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,34 @@ class SystemHealthController extends Controller
             $dbStatus = 'Slow';
         }
 
+        $totalUsers = null;
+        $newUsersThisMonth = null;
+        $citizenCount = null;
+        $sbMemberCount = null;
+        $totalConcerns = null;
+        $resolvedConcerns = null;
+        $kpiMetricsAvailable = false;
+
+        if ($dbStatus !== 'Disconnected') {
+            try {
+                $totalUsers = User::count();
+                $newUsersThisMonth = User::whereBetween('created_at', [
+                    $lastChecked->copy()->startOfMonth(),
+                    $lastChecked,
+                ])->count();
+                $citizenCount = User::where('role', 'citizen')->count();
+                $sbMemberCount = User::where('role', 'sb_member')
+                    ->where('is_active', true)
+                    ->where('status', 'active')
+                    ->count();
+                $totalConcerns = Concern::count();
+                $resolvedConcerns = Concern::whereNotNull('resolved_at')->count();
+                $kpiMetricsAvailable = true;
+            } catch (QueryException $exception) {
+                report($exception);
+            }
+        }
+
         $photoUsed = null;
         if ($dbStatus !== 'Disconnected') {
             try {
@@ -61,6 +90,13 @@ class SystemHealthController extends Controller
             'errors24h' => $logMetrics['errors24h'],
             'errors7d' => $logMetrics['errors7d'],
             'logStatus' => $logMetrics['logStatus'],
+            'totalUsers' => $totalUsers,
+            'newUsersThisMonth' => $newUsersThisMonth,
+            'citizenCount' => $citizenCount,
+            'sbMemberCount' => $sbMemberCount,
+            'totalConcerns' => $totalConcerns,
+            'resolvedConcerns' => $resolvedConcerns,
+            'kpiMetricsAvailable' => $kpiMetricsAvailable,
         ]);
     }
 

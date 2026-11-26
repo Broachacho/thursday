@@ -20,7 +20,6 @@
             <div class="value-sm">Password</div>
             <div class="muted small">••••••••••••&nbsp; · &nbsp;{{ $user->password_changed_at ? 'Updated '.$user->password_changed_at->diffForHumans() : 'Never changed' }}</div>
         </div>
-        <a class="btn" href="{{ route('admin.password.edit') }}">Change password</a>
     </div>
 </section>
 

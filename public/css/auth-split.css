@@ -1,9 +1,9 @@
 
 :root {
-  --vic-navy: #113065;
-  --vic-navy-hover: #0c234b;
-  --vic-gold: #d97706;
-  --vic-gold-hover: #b45309;
+  --vic-navy: var(--brand-navy, #113065);
+  --vic-navy-hover: var(--brand-navy-hover, #0c234b);
+  --vic-gold: var(--brand-gold, #d97706);
+  --vic-gold-hover: var(--brand-gold-hover, #b45309);
   --vic-ink: #0f172a;
   --vic-muted: #475569;
   --vic-line: #cbd5e1;
@@ -15,7 +15,7 @@ body.split-auth-body {
   margin: 0;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: var(--vic-ink);
-  background: #f8fafc;
+  background: var(--bg, #f8fafc);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -31,7 +31,7 @@ body.split-auth-body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: #0b1f44;
+  background-color: var(--vic-navy-hover);
   background-image: var(--hero-bg);
   background-size: cover;
   background-position: center 88%;
@@ -140,7 +140,7 @@ body.split-auth-body {
   justify-content: center;
   min-width: 0;
   padding: 34px 32px 22px;
-  background: #f8fafc;
+  background: var(--bg, #f8fafc);
 }
 
 .split-auth-container {
@@ -148,10 +148,10 @@ body.split-auth-body {
   max-width: 440px;
   margin: 0 auto;
   padding: 36px;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--vic-line);
+  border-radius: 12px;
+  background: var(--card, #ffffff);
+  box-shadow: 0 2px 8px rgba(20, 24, 40, 0.05);
 }
 .split-auth-container-wide { max-width: 480px; }
 
@@ -211,10 +211,10 @@ body.split-auth-body {
 .split-field input[type="tel"],
 .split-field input[type="password"] {
   width: 100%;
-  height: 44px;
-  padding: 0 14px;
+  height: 42px;
+  padding: 0 12px;
   border: 1px solid var(--vic-line);
-  border-radius: 10px;
+  border-radius: 8px;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 13px;
   font-weight: 400;
@@ -343,12 +343,12 @@ body.split-auth-body {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 46px;
+  min-height: 42px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   font: inherit;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
   text-decoration: none;
   transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
@@ -363,8 +363,7 @@ body.split-auth-body {
   box-shadow: 0 6px 14px rgba(17, 48, 101, 0.2);
   transform: translateY(-1px);
 }
-.split-btn:disabled,
-.split-btn[data-loading="1"] {
+.split-btn:disabled {
   cursor: wait;
   opacity: 0.76;
   box-shadow: none;
@@ -453,7 +452,7 @@ body.split-auth-body {
 @media (max-width: 540px) {
   .split-auth-aside { padding: 15px 17px 16px; }
   .split-auth-main { padding: 12px 12px 18px; }
-  .split-auth-container { padding: 23px 20px; border-radius: 14px; }
+  .split-auth-container { padding: 23px 20px; border-radius: 12px; }
   .split-heading { font-size: 25px; }
   .split-grid-2 { grid-template-columns: 1fr; gap: 0; }
   .split-meta-row { align-items: flex-start; }

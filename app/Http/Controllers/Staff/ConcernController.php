@@ -104,9 +104,9 @@ class ConcernController extends Controller
         $data = $request->validate([
             'action'       => ['required', Rule::in(['confirm', 'reject'])],
             'ordinance_id' => ['required', 'exists:ordinances,id'],
-            'note'         => ['nullable', 'string', 'max:500'],
+            'note'         => ['required_if:action,confirm', 'nullable', 'string', 'max:500'],
             'rejection_reason' => [Rule::requiredIf($request->input('action') === 'reject'), 'nullable', 'string', 'min:10', 'max:1000'],
-        ]);
+        ], ['note.required_if' => 'Please add a message before confirming the match.']);
 
         $ordinance = Ordinance::findOrFail($data['ordinance_id']);
         $confirm   = $data['action'] === 'confirm';

@@ -1,26 +1,61 @@
 @extends(auth()->user()->isAdmin() ? 'layouts.admin' : (auth()->user()->isSbMember() ? 'layouts.staff' : 'layouts.citizen'))
-@section('title','Notifications')
-@section('heading','Notifications')
-@section('lead','Account and concern updates.')
-@section('crumb','Notifications')
+@section('title', 'Notifications')
+@section('heading', 'Notifications')
+@section('lead', 'Account and concern updates.')
+@section('crumb', 'Notifications')
 @section('content')
-<section class="card">
-    <div class="card-head"><h1>Notifications</h1><form method="POST" action="{{ route('notifications.read-all') }}">@csrf<button type="submit" class="btn">Mark all as read</button></form></div>
-    <form class="row-split mt" method="GET">
-      <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Search notifications" aria-label="Search notifications">
-      <select name="status" aria-label="Filter notification status"><option value="">All notifications</option><option value="unread" @selected($filters['status']==='unread')>Unread</option><option value="read" @selected($filters['status']==='read')>Read</option></select>
-      <button type="submit" class="btn">Filter</button>
+<section class="notification-page-card" aria-label="Notifications">
+    <header class="notification-page-header">
+        @unless(auth()->user()->isAdmin())
+            <h1 id="notifications-heading">Notifications</h1>
+        @endunless
+        <form method="POST" action="{{ route('notifications.read-all') }}">
+            @csrf
+            <button type="submit" class="notification-page-button notification-page-button-secondary">Mark all as read</button>
+        </form>
+    </header>
+
+    <form class="notification-page-filters" method="GET" action="{{ route('notifications.index') }}">
+        <input class="notification-page-control" type="search" name="q" value="{{ $filters['q'] }}" placeholder="Search notifications" aria-label="Search notifications">
+        <select class="notification-page-control" name="status" aria-label="Filter notification status">
+            <option value="">All notifications</option>
+            <option value="unread" @selected($filters['status'] === 'unread')>Unread</option>
+            <option value="read" @selected($filters['status'] === 'read')>Read</option>
+        </select>
+        <button type="submit" class="notification-page-button notification-page-button-primary">Filter</button>
     </form>
-    @forelse($notifications as $notification)
-        <article class="top-rule act" style="padding:12px 0">
-            <div class="card-head"><div><b>{{ $notification->title }}</b><div class="muted small">{{ $notification->message }}</div></div>
-                @if(! $notification->read_at)<span class="pill">Unread</span>@else<span class="muted small">Read</span>@endif
-            </div>
-            @if(! $notification->read_at)<form method="POST" action="{{ route('notifications.read',$notification) }}" style="margin-top:8px">@csrf<button class="btn small-btn" type="submit">Mark as read</button></form>@endif
-        </article>
-    @empty
-        <p class="muted">No notifications yet.</p>
-    @endforelse
-    {{ $notifications->links() }}
+
+    <div class="notification-page-list">
+        @forelse($notifications as $notification)
+            <article class="notification-page-item {{ $notification->read_at ? '' : 'is-unread' }}">
+                <div class="notification-page-copy">
+                    <div class="notification-page-item-heading">
+                        <h2>{{ $notification->title }}</h2>
+                        @if(! $notification->read_at)
+                            <span class="notification-page-badge is-unread">Unread</span>
+                        @else
+                            <span class="notification-page-badge">Read</span>
+                        @endif
+                    </div>
+                    <p>{{ $notification->message }}</p>
+                    @if($notification->created_at)
+                        <time datetime="{{ $notification->created_at->toISOString() }}">{{ $notification->created_at->diffForHumans() }}</time>
+                    @endif
+                </div>
+                @if(! $notification->read_at)
+                    <form method="POST" action="{{ route('notifications.read', $notification) }}">
+                        @csrf
+                        <button class="notification-page-button notification-page-button-secondary" type="submit">Mark as read</button>
+                    </form>
+                @endif
+            </article>
+        @empty
+            <p class="notification-page-empty">No notifications yet.</p>
+        @endforelse
+    </div>
+
+    @if($notifications->hasPages())
+        <div class="notification-page-pagination">{{ $notifications->links() }}</div>
+    @endif
 </section>
 @endsection

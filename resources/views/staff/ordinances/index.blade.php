@@ -34,15 +34,14 @@
   <div style="padding:16px 18px 6px"><h2>Ordinance register</h2><p class="muted small">Showing {{ $ordinances->count() }} of {{ $all }} ordinances</p></div>
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Ordinance no.</th><th>Title</th><th>Category</th><th>Status</th><th>Version</th><th></th></tr></thead>
+      <thead><tr><th>Ordinance no.</th><th>Title</th><th>Category</th><th>Status</th></tr></thead>
       <tbody>
       @forelse($ordinances as $o)
-        <tr><td><b>{{ $o->number }}</b></td><td>{{ $o->title }}</td>
+        <tr class="clickable" data-href="{{ route('staff.ordinances.show', $o) }}"><td><b>{{ $o->number }}</b></td><td>{{ $o->title }}</td>
           <td><div class="chips"><span class="chip {{ $cats[$o->category]['cls'] ?? 'other' }}">{{ $cats[$o->category]['label'] ?? $o->category }}</span></div></td>
-          <td><span class="badge {{ $o->statusClass() }}">{{ $o->status }}</span></td><td>{{ $o->version }}</td>
-          <td><a href="{{ route('staff.ordinances.show', $o) }}">View</a></td></tr>
+          <td><span class="badge {{ $o->statusClass() }}">{{ $o->status }}</span></td></tr>
       @empty
-        <tr><td colspan="6" class="empty">No ordinances match your filters.</td></tr>
+        <tr><td colspan="4" class="empty">No ordinances match your filters.</td></tr>
       @endforelse
       </tbody>
     </table>

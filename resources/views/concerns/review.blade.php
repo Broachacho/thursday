@@ -6,7 +6,7 @@
 <h1>Review your concern</h1>
 <p class="lead">Please check the details below. You can still make changes before sending your report.</p>
 
-<div class="grid" style="grid-template-columns:minmax(0,1fr) 340px">
+<div class="grid review-layout">
   <section class="card">
     <div class="card-head">
       <h2>Your report</h2>

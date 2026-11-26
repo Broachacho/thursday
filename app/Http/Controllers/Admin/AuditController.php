@@ -26,7 +26,7 @@ class AuditController extends Controller
             ->latest()->latest('id');
     }
 
-    /** Show the log list, 15 rows per page. */
+    /** Show 10 log rows per page. */
     public function index(Request $request)
     {
         $tab = $this->tab($request);
@@ -38,7 +38,7 @@ class AuditController extends Controller
                 $where->where('event','like',$like)->orWhere('detail','like',$like)->orWhere('actor_name','like',$like);
             }))
             ->when($user !== '', fn ($query) => $query->where('actor_name','like','%'.$user.'%'))
-            ->paginate(15)->withQueryString();
+            ->paginate(10)->withQueryString();
 
         return view('admin.audit', [
             'tab' => $tab,

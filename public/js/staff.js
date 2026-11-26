@@ -58,14 +58,6 @@
     show(root.dataset.initial || (btns[0] && btns[0].dataset.tab));
   });
 
-  // Table rows with data-href open that link when clicked (except on links and buttons inside the row)
-  $$("tr[data-href]").forEach(function (tr) {
-    tr.setAttribute("tabindex","0");
-    tr.setAttribute("role","link");
-    tr.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();location.href=tr.dataset.href;}});
-    tr.addEventListener("click", function (e) { if (!e.target.closest("a,button")) location.href = tr.dataset.href; });
-  });
-
   // Fetches the dashboard marker data and builds an interactive Leaflet map.
   window.initOverviewMap = async function (url, elId) {
     elId = elId || "overview-map";

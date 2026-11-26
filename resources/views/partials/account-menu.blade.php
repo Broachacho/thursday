@@ -18,10 +18,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0"/></svg>
         <span>My Profile</span>
       </a>
-      <a class="account-menu-link" href="{{ route('account.settings') }}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8 4a8 8 0 0 0-.1-1.3l1.5-1.2-1.5-2.6-1.8.6a8 8 0 0 0-2.2-1.3L15.6 4h-3.1l-.4 2.2a8 8 0 0 0-2.2 1.3l-1.8-.6-1.5 2.6 1.5 1.2A8 8 0 0 0 8 12c0 .4 0 .9.1 1.3l-1.5 1.2 1.5 2.6 1.8-.6a8 8 0 0 0 2.2 1.3l.4 2.2h3.1l.4-2.2a8 8 0 0 0 2.2-1.3l1.8.6 1.5-2.6-1.5-1.2A8 8 0 0 0 20 12Z"/></svg>
-        <span>Account Settings</span>
-      </a>
+      @unless($accountUser->isAdmin())
+        <a class="account-menu-link" href="{{ route('account.settings') }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8 4a8 8 0 0 0-.1-1.3l1.5-1.2-1.5-2.6-1.8.6a8 8 0 0 0-2.2-1.3L15.6 4h-3.1l-.4 2.2a8 8 0 0 0-2.2 1.3l-1.8-.6-1.5 2.6 1.5 1.2A8 8 0 0 0 8 12c0 .4 0 .9.1 1.3l-1.5 1.2 1.5 2.6 1.8-.6a8 8 0 0 0 2.2 1.3l.4 2.2h3.1l.4-2.2a8 8 0 0 0 2.2-1.3l1.8.6 1.5-2.6-1.5-1.2A8 8 0 0 0 20 12Z"/></svg>
+          <span>Account Settings</span>
+        </a>
+      @endunless
     </nav>
     <label class="account-menu-theme" for="accountThemeToggle">
       <span>Dark Mode</span>

@@ -10,7 +10,7 @@
 @if($errors->has('citizen_import'))
 <div class="flash err" role="alert">{{ $errors->first('citizen_import') }}</div>
 @endif
-<form class="card row-split" method="GET">
+<form class="card account-filters" method="GET">
   <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Search name, username or email" aria-label="Search accounts">
   <select name="role" aria-label="Filter by role"><option value="">All roles</option><option value="citizen" @selected($filters['role']==='citizen')>Citizen</option><option value="sb_member" @selected($filters['role']==='sb_member')>SB member</option><option value="admin" @selected($filters['role']==='admin')>Administrator</option></select>
   <select name="status" aria-label="Filter by status"><option value="">All statuses</option><option value="active" @selected($filters['status']==='active')>Active</option><option value="pending" @selected($filters['status']==='pending')>Pending</option><option value="declined" @selected($filters['status']==='declined')>Declined</option><option value="deactivated" @selected($filters['status']==='deactivated')>Deactivated</option></select>
@@ -45,12 +45,9 @@
                 <form method="POST" action="{{ route('admin.members.approve',$member) }}">@csrf<button type="submit" class="btn small-btn">Approve</button></form>
                 <form method="POST" action="{{ route('admin.members.decline',$member) }}">@csrf<button type="submit" class="btn small-btn danger">Decline</button></form>
               @elseif(!($member->isAdmin() && $member->id===auth()->id()))
-                @if($member->status !== 'declined')
-                  <form method="POST" action="{{ route('admin.members.toggle',$member) }}">@csrf<button type="submit" class="btn small-btn">{{ $member->is_active?'Deactivate':'Reactivate' }}</button></form>
-                @endif
                 @if(! $member->is_active)<button type="button" class="btn small-btn danger" data-open="hard-{{ $member->id }}">Delete</button>@endif
               @endif
-              <button type="button" class="btn small-btn" data-open="reset-{{ $member->id }}">Reset password</button>
+              <button type="button" class="btn small-btn" data-open="change-password-{{ $member->id }}">Change password</button>
             </div>
           </details>
         </td>
@@ -65,20 +62,40 @@
 
 @foreach($members as $member)
 <dialog id="edit-{{ $member->id }}" class="dialog">
-  <form method="POST" action="{{ route('admin.members.update',$member) }}" class="stack">@csrf @method('PUT')
+  <form id="edit-form-{{ $member->id }}" method="POST" action="{{ route('admin.members.update',$member) }}" class="stack">@csrf @method('PUT')
     <h2>Edit {{ $member->username }}</h2>
     <div class="field"><label for="en-{{ $member->id }}">Full name *</label><input id="en-{{ $member->id }}" name="name" value="{{ $member->name }}" required></div>
     <div class="field"><label for="eu-{{ $member->id }}">Username *</label><input id="eu-{{ $member->id }}" name="username" value="{{ $member->username }}" required></div>
     <div class="field"><label for="ee-{{ $member->id }}">Email * (required for email verification)</label><input id="ee-{{ $member->id }}" type="email" name="email" value="{{ $member->email }}" required></div>
     <div class="field"><label for="em-{{ $member->id }}">Mobile (optional)</label><input id="em-{{ $member->id }}" name="mobile" value="{{ $member->mobile }}"></div>
-    <div class="actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="btn primary">Save changes</button></div>
   </form>
+  <div class="edit-dialog-footer">
+    @if(! in_array($member->status, ['pending', 'declined'], true) && !($member->isAdmin() && $member->id===auth()->id()))
+      <form method="POST" action="{{ route('admin.members.toggle',$member) }}" class="edit-toggle-form">@csrf<button type="submit" class="btn small-btn danger">{{ $member->is_active?'Deactivate':'Reactivate' }}</button></form>
+    @endif
+    <div class="actions">
+      <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" form="edit-form-{{ $member->id }}" class="btn primary">Save changes</button>
+    </div>
+  </div>
 </dialog>
-<dialog id="reset-{{ $member->id }}" class="dialog">
-  <form method="POST" action="{{ route('admin.members.reset-password',$member) }}" class="stack">@csrf
-    <h2>Set temporary password</h2><p class="muted">A temporary password will replace this person's current password.</p>
-    <label class="check"><input type="checkbox" name="confirm_reset" value="1" required> I confirm this password reset</label>
-    <div class="actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="btn primary">Set password</button></div>
+<dialog id="change-password-{{ $member->id }}" class="dialog">
+  <form method="POST" action="{{ route('admin.members.change-password',$member) }}" class="stack">@csrf
+    <h2>Change password for {{ $member->username }}</h2>
+    <p class="muted">The new password takes effect immediately.</p>
+    <input type="hidden" name="change_password_member_id" value="{{ $member->id }}">
+    <div class="field">
+      <label for="member-password-{{ $member->id }}">New password</label>
+      <input id="member-password-{{ $member->id }}" type="password" name="password" minlength="8" autocomplete="new-password" required>
+      @error('password', 'changePassword')<div class="error">{{ $message }}</div>@enderror
+    </div>
+    <div class="field">
+      <label for="member-password-confirmation-{{ $member->id }}">Confirm new password</label>
+      <input id="member-password-confirmation-{{ $member->id }}" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required>
+    </div>
+    @error('change_password_member_id', 'changePassword')<div class="error">{{ $message }}</div>@enderror
+    <p class="hint">Use at least 8 characters, including a number and symbol.</p>
+    <div class="actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="btn primary">Change password</button></div>
   </form>
 </dialog>
 @if(! $member->is_active)
@@ -135,6 +152,11 @@ citizensCsvInput?.addEventListener('change',()=>{
 @if($errors->has('citizens_csv') || $errors->has('citizen_import'))
 document.addEventListener('DOMContentLoaded',()=>document.getElementById('importCitizens')?.showModal());
 @endif
+@foreach($members as $member)
+@if(old('change_password_member_id') == $member->id && $errors->getBag('changePassword')->any())
+document.addEventListener('DOMContentLoaded',()=>document.getElementById('change-password-{{ $member->id }}')?.showModal());
+@endif
+@endforeach
 </script>
 @endpush
 @endsection

@@ -13,21 +13,21 @@
 @endphp
 <a class="back" href="{{ route('staff.concerns.index') }}">← All concerns</a>
 
-<section class="card mb">
+<div class="concern-detail">
+<section class="card mb concern-detail-summary">
   <div class="row between">
     <div><div class="eyebrow">Concern reference</div><h1 class="refnum">{{ $concern->reference }}</h1></div>
     <div class="row gap"><span class="badge {{ $cls }}">{{ $label }}</span><span class="badge blue">Auto-matched</span></div>
   </div>
-  <p class="quote">“{{ $concern->description }}”</p>
   <div class="meta-row"><span>Submitted {{ $concern->submitted_at->format('j M Y, h:i A') }}</span><span>•</span>
     <span>{{ $concern->barangay }}{{ $concern->location ? ' • '.$concern->location : '' }}</span>
     @if($concern->assigned_to)<span>•</span><span>Assigned to {{ $concern->assigned_to }}</span>@endif</div>
   <div class="chips">@foreach($concern->categoryKeys() as $k)<span class="chip {{ $cats[$k]['cls'] }}">{{ $cats[$k]['label'] }}</span>@endforeach</div>
 </section>
 
-<div class="grid-split">
+<div class="grid-split concern-detail-grid">
   {{-- Candidate ordinances: select one to compare --}}
-  <section class="card">
+  <section class="card concern-compare-card">
     <h2>Candidate ordinances</h2>
     <p class="muted small">Select one to compare it with the concern.</p>
     <div class="mt">
@@ -80,8 +80,8 @@
       <form method="POST" action="{{ route('staff.concerns.decide', $concern) }}">
         @csrf
         <input type="hidden" name="ordinance_id" value="{{ $sel->ordinance_id }}">
-        <label for="note">Notes (optional)</label>
-        <textarea id="note" name="note" maxlength="500" placeholder="Add a note for the activity log">{{ old('note') }}</textarea>
+        <label for="note">Message *</label>
+        <textarea id="note" name="note" maxlength="500" required placeholder="Add a message for the activity log">{{ old('note') }}</textarea>
         <div class="row mt">
           <button class="btn primary" type="submit" name="action" value="confirm" {{ $concern->decision==='confirmed'?'disabled':'' }}>{{ $concern->decision==='confirmed' ? 'Match confirmed on '.($concern->match_confirmed_at?->format('j M Y') ?: 'a previous date') : 'Confirm match' }}</button>
           <button class="btn danger" type="button" data-open="rejectMatch" {{ $concern->decision==='confirmed'?'disabled':'' }}>Reject</button>
@@ -93,6 +93,7 @@
 </div>
 
 <section class="card mt"><h2>Activity</h2><div class="mt">@include('partials.timeline', ['concern' => $concern])</div></section>
+</div>
 @endsection
 
 @push('modals')

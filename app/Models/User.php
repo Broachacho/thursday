@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** An account. Admins, SB members and citizens are all stored here, told apart by the role column. */
 class User extends Authenticatable
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'name', 'first_name', 'last_name', 'username', 'employee_id',
         'email', 'mobile', 'password', 'must_change_password', 'is_active', 'status',
