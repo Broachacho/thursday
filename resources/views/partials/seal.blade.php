@@ -1,0 +1,1 @@
+<img src="{{ asset('images/logo.jpg') }}" alt="Municipality of Victoria Seal" class="brand-seal">
