@@ -93,7 +93,7 @@ class RegisterController extends Controller
         $baseUsername = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '.', trim($data['first_name']) . '.' . trim($data['last_name'])));
         $username = $baseUsername;
         $suffix = 1;
-        while (User::where('username', $username)->exists()) {
+        while (User::withTrashed()->where('username', $username)->exists()) {
             $username = $baseUsername . $suffix++;
         }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Concern;
 use App\Models\Ordinance;
+use App\Models\User;
 use App\Models\Barangay;
 use App\Models\AuditLog;
 use App\Services\AuditLogger;
@@ -291,11 +292,27 @@ class ConcernController extends Controller
         $query = Ordinance::where('status', '!=', 'Draft');
         $q = trim((string) $request->query('q', ''));
         $category = $request->query('category');
+        $fiscalYear = $request->query('fiscal_year');
+        $fiscalYear = is_scalar($fiscalYear) ? (string) $fiscalYear : '';
+        $publisher = $request->query('published_by');
+        $publisher = is_scalar($publisher) ? (string) $publisher : '';
+        $fiscalYears = (clone $query)->whereNotNull('enacted_on')->orderByDesc('enacted_on')->pluck('enacted_on')
+            ->map(fn ($date) => (int) substr((string) $date, 0, 4))->unique()->values();
+        $sbMembers = User::where('role', 'sb_member')->where('is_active', true)->orderBy('name')->pluck('name');
+        $publishers = $sbMembers->merge((clone $query)->whereNotNull('published_by')->distinct()->pluck('published_by'))
+            ->filter()->unique()->sort()->values();
+
         if ($q !== '') {
             $like = '%'.addcslashes($q, '%_\\').'%';
             $query->where(function ($w) use ($like) {
                 $w->where('number', 'like', $like)->orWhere('title', 'like', $like)->orWhere('summary', 'like', $like);
             });
+        }
+        if (in_array($fiscalYear, $fiscalYears->map(fn ($year) => (string) $year)->all(), true)) {
+            $query->whereYear('enacted_on', $fiscalYear);
+        }
+        if ($publisher !== '' && $publishers->contains($publisher)) {
+            $query->where('published_by', $publisher);
         }
         if ($category && array_key_exists($category, config('concerns.categories'))) {
             $query->where('category', $category);
@@ -304,7 +321,9 @@ class ConcernController extends Controller
 
         return view('concerns.ordinances', [
             'ordinances' => $ordinances,
-            'filters' => ['q' => $q, 'category' => $category],
+            'fiscalYears' => $fiscalYears,
+            'publishers' => $publishers,
+            'filters' => ['q' => $q, 'fiscal_year' => $fiscalYear, 'published_by' => $publisher, 'category' => $category],
         ]);
     }
 

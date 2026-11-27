@@ -21,6 +21,8 @@
       <div class="mt">
         <div class="kv"><span>Number</span><b>{{ $ordinance->number }}</b></div>
         <div class="kv"><span>Date enacted</span><b>{{ $ordinance->enacted_on ? $ordinance->enacted_on->format('j M Y') : 'Not yet enacted' }}</b></div>
+        <div class="kv"><span>Fiscal year</span><b>{{ $ordinance->enacted_on?->format('Y') ?? 'Not recorded' }}</b></div>
+        <div class="kv"><span>Published by</span><b>{{ $ordinance->published_by ?: 'Not recorded' }}</b></div>
         <div class="kv"><span>Status</span><b>{{ $ordinance->status }}</b></div>
         <div class="kv"><span>Category</span><b>{{ $cats[$ordinance->category]['label'] ?? $ordinance->category }}</b></div>
       </div>

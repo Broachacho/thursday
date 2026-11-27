@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\Concern;
 use App\Models\Ordinance;
+use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,13 +20,25 @@ class OrdinanceController extends Controller
         $q        = trim((string) $request->query('q', ''));
         $category = $request->query('category');
         $status   = $request->query('status');
+        $fiscalYear = $request->query('fiscal_year');
+        $fiscalYear = is_scalar($fiscalYear) ? (string) $fiscalYear : '';
+        $publisher = $request->query('published_by');
+        $publisher = is_scalar($publisher) ? (string) $publisher : '';
         $categories = config('concerns.categories');
+        $fiscalYears = Ordinance::whereNotNull('enacted_on')->orderByDesc('enacted_on')->pluck('enacted_on')
+            ->map(fn ($date) => (int) substr((string) $date, 0, 4))->unique()->values();
+        $sbMembers = User::where('role', 'sb_member')->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $publishers = $sbMembers->pluck('name')
+            ->merge(Ordinance::whereNotNull('published_by')->distinct()->pluck('published_by'))
+            ->filter()->unique()->sort()->values();
 
         $ordinances = Ordinance::query()
             ->when($q !== '', function ($w) use ($q) {
                 $like = '%'.addcslashes($q, '%_\\').'%';
                 $w->where(fn ($x) => $x->where('number', 'like', $like)->orWhere('title', 'like', $like));
             })
+            ->when(in_array($fiscalYear, $fiscalYears->map(fn ($year) => (string) $year)->all(), true), fn ($w) => $w->whereYear('enacted_on', $fiscalYear))
+            ->when($publisher !== '' && $publishers->contains($publisher), fn ($w) => $w->where('published_by', $publisher))
             ->when($category && isset($categories[$category]) && ($categories[$category]['selectable'] ?? true), fn ($w) => $w->where('category', $category))
             ->when($status && in_array($status, Ordinance::STATUSES, true), fn ($w) => $w->where('status', $status))
             ->orderBy('number')->get();
@@ -34,7 +47,10 @@ class OrdinanceController extends Controller
             'ordinances' => $ordinances,
             'all'        => Ordinance::count(),
             'keywords'   => Ordinance::pluck('keywords')->flatten()->unique()->sort()->values(),
-            'filters'    => ['q' => $q, 'category' => $category, 'status' => $status],
+            'fiscalYears' => $fiscalYears,
+            'publishers' => $publishers,
+            'sbMembers'  => $sbMembers,
+            'filters'    => ['q' => $q, 'fiscal_year' => $fiscalYear, 'published_by' => $publisher, 'category' => $category, 'status' => $status],
         ]);
     }
 
@@ -44,6 +60,9 @@ class OrdinanceController extends Controller
         $data = $request->validate([
             'number'   => ['required', 'string', 'max:40', 'unique:ordinances,number'],
             'title'    => ['required', 'string', 'max:255'],
+            'enacted_on' => ['nullable', 'date'],
+            'published_by' => ['required', Rule::exists('users', 'id')->where(fn ($query) => $query
+                ->where('role', 'sb_member')->where('is_active', true))],
             'category' => ['required', Rule::in(collect(config('concerns.categories'))
                 ->filter(fn ($category) => $category['selectable'] ?? true)
                 ->keys()->all())],
@@ -54,9 +73,13 @@ class OrdinanceController extends Controller
             'number.required'   => 'Please fill in the ordinance number.',
             'number.unique'     => 'An ordinance with this number already exists.',
             'title.required'    => 'Please fill in the title.',
+            'published_by.required' => 'Please select the SB member who published this ordinance.',
             'keywords.required' => 'Please add at least one keyword.',
             'file.required'     => 'Please upload the ordinance PDF.',
         ]);
+
+        $publisher = User::whereKey($data['published_by'])
+            ->where('role', 'sb_member')->where('is_active', true)->firstOrFail();
 
         $keywords = collect(explode(',', $data['keywords']))
             ->map(fn ($k) => trim(preg_replace('/[^a-z0-9 -]/', '', mb_strtolower($k))))
@@ -77,6 +100,8 @@ class OrdinanceController extends Controller
         $ordinance = Ordinance::create([
             'number'   => $data['number'],
             'title'    => $data['title'],
+            'enacted_on' => $data['enacted_on'] ?? null,
+            'published_by' => $publisher->name,
             'category' => $data['category'],
             'status'   => $data['status'],
             'keywords' => $keywords,
@@ -91,7 +116,7 @@ class OrdinanceController extends Controller
             ->with('status', 'Ordinance saved. New concerns will now be matched against it.');
     }
 
-    /** One ordinance: text, record details, keywords and the concerns that match it. */
+    /** One ordinance: PDF, record details, keywords and the concerns that match it. */
     public function show(Ordinance $ordinance)
     {
         $linked = Concern::whereHas('matches', fn ($w) => $w->where('ordinance_id', $ordinance->id))
