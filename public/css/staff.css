@@ -61,7 +61,9 @@ p{margin:0 0 8px}
 .chip.flood{background:#e4eef9;color:#2a5a8c}
 .chip.health{background:#fde7ee;color:#a1274b}
 .chip.road{background:#fff0d9;color:#8a5a00}
+.chip.fire{background:#fff0d9;color:#8a5a00}
 .chip.other{background:#ece9f7;color:#4b3f8f}
+.concern-primary-reviewers{margin-top:8px}
 .callout{border-radius:6px;padding:12px 14px;font-size:12px;border-left:3px solid var(--navy);background:var(--navy-soft);color:var(--navy-dark)}
 .callout.amber{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
 .callout.green{background:var(--green-bg);border-color:var(--green);color:#14573a}
@@ -185,14 +187,16 @@ a.stat:focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
 .ordinance-show-grid .stack{min-width:0}
 .ordinance-show-grid .stack>*+*{margin-top:8px}
 .ordinance-show-grid .card{padding:12px}
+.ordinance-show-grid .ordinance-pdf-card{padding:16px}
 .ordinance-show-grid .mt{margin-top:8px}
 .ordinance-show-grid .kv{padding:4px 0;font-size:11px;line-height:1.25}
 .ordinance-review-log summary{font-weight:800;cursor:pointer}
-.ordinance-pdf-frame{display:block;width:100%;height:clamp(320px,52vh,420px);border:1px solid var(--line);border-radius:8px;background:#f3f6fa}
+.ordinance-pdf-frame{display:block;width:100%;height:clamp(620px,78vh,820px);border:1px solid var(--line);border-radius:8px;background:#f3f6fa}
 .ordinance-title-input{min-height:96px;max-height:180px;resize:vertical}
 
 @media (max-width: 850px){
   .ordinance-show-grid{grid-template-columns:minmax(0,1fr)}
+  .ordinance-pdf-frame{height:68vh;min-height:460px}
 }
 
 /* ---------- Dashboard heatmap ---------- */

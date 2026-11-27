@@ -19,13 +19,14 @@ class OrdinanceController extends Controller
         $q        = trim((string) $request->query('q', ''));
         $category = $request->query('category');
         $status   = $request->query('status');
+        $categories = config('concerns.categories');
 
         $ordinances = Ordinance::query()
             ->when($q !== '', function ($w) use ($q) {
                 $like = '%'.addcslashes($q, '%_\\').'%';
                 $w->where(fn ($x) => $x->where('number', 'like', $like)->orWhere('title', 'like', $like));
             })
-            ->when($category && array_key_exists($category, config('concerns.categories')), fn ($w) => $w->where('category', $category))
+            ->when($category && isset($categories[$category]) && ($categories[$category]['selectable'] ?? true), fn ($w) => $w->where('category', $category))
             ->when($status && in_array($status, Ordinance::STATUSES, true), fn ($w) => $w->where('status', $status))
             ->orderBy('number')->get();
 
@@ -43,7 +44,9 @@ class OrdinanceController extends Controller
         $data = $request->validate([
             'number'   => ['required', 'string', 'max:40', 'unique:ordinances,number'],
             'title'    => ['required', 'string', 'max:255'],
-            'category' => ['required', Rule::in(array_keys(config('concerns.categories')))],
+            'category' => ['required', Rule::in(collect(config('concerns.categories'))
+                ->filter(fn ($category) => $category['selectable'] ?? true)
+                ->keys()->all())],
             'status'   => ['required', Rule::in(Ordinance::STATUSES)],
             'keywords' => ['required', 'string', 'max:500'],
             'file'     => ['required', 'file', 'mimes:pdf', 'max:20480'],

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Password;
+use App\Support\PasswordPolicy;
 
 /** Lets the signed-in admin change their own password. */
 class PasswordController extends Controller
@@ -22,7 +22,7 @@ class PasswordController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password'         => ['required', 'confirmed', 'different:current_password', Password::min(8)->numbers()->symbols()],
+            'password'         => ['required', 'confirmed', 'different:current_password', PasswordPolicy::rule()],
         ], [
             'current_password.current_password' => 'Your current password is incorrect.',
             'password.different'                => 'Choose a password you have not used just now.',

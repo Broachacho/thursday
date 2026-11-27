@@ -53,7 +53,7 @@
       <select name="category" aria-label="Category">
         <option value="">All categories</option>
         @foreach($cats as $key => $c)
-          <option value="{{ $key }}" @selected(($filters['category'] ?? '') === $key)>{{ $c['label'] }}</option>
+          @if($c['selectable'] ?? true)<option value="{{ $key }}" @selected(($filters['category'] ?? '') === $key)>{{ $c['label'] }}</option>@endif
         @endforeach
       </select>
       <select name="status" aria-label="Status">

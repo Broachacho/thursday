@@ -7,7 +7,7 @@ use App\Services\AuditLogger;
 use App\Services\EmailOtpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
+use App\Support\PasswordPolicy;
 use Illuminate\Validation\ValidationException;
 
 /** Multi-step password recovery flow using 6-digit email OTP verification. */
@@ -153,7 +153,7 @@ class PasswordResetController extends Controller
         }
 
         $data = $request->validate([
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', PasswordPolicy::rule()],
         ], [
             'password.min' => 'Use at least 8 characters.',
             'password.confirmed' => 'The two new passwords do not match.',

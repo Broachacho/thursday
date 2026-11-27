@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
+use App\Support\PasswordPolicy;
 use Illuminate\Validation\ValidationException;
 
 /** Admin page for checking and removing accounts. */
@@ -48,8 +48,8 @@ class MemberController extends Controller
     {
         return response()->streamDownload(function () {
             $output = fopen('php://output', 'w');
-            fputcsv($output, ['name', 'first_name', 'last_name', 'username', 'email', 'mobile'], ',', '"', '');
-            fputcsv($output, ['Maria Santos', 'Maria', 'Santos', 'maria_santos', 'maria.santos@example.com', '09171234567'], ',', '"', '');
+            fputcsv($output, ['name', 'email'], ',', '"', '');
+            fputcsv($output, ['Maria Santos', 'maria.santos@example.com'], ',', '"', '');
             fclose($output);
         }, 'citizen-import-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
@@ -79,10 +79,10 @@ class MemberController extends Controller
                 return back()->withErrors(['citizen_import' => 'The CSV contains duplicate column names.']);
             }
 
-            $missingHeaders = array_diff(['first_name', 'last_name', 'email'], $headers);
+            $missingHeaders = array_diff(['name', 'email'], $headers);
             if ($missingHeaders !== []) {
                 return back()->withErrors([
-                    'citizen_import' => 'The CSV must include these columns: first_name, last_name, email.',
+                    'citizen_import' => 'The CSV must include these columns: name, email.',
                 ]);
             }
 
@@ -118,33 +118,21 @@ class MemberController extends Controller
         $prepared = [];
         $seenEmails = [];
         $seenUsernames = [];
-        $seenMobiles = [];
 
         foreach ($rows as $item) {
             $row = $item['data'];
             $line = $item['line'];
             $email = strtolower(trim((string) ($row['email'] ?? '')));
-            $firstName = trim((string) ($row['first_name'] ?? ''));
-            $lastName = trim((string) ($row['last_name'] ?? ''));
-            $name = trim((string) ($row['name'] ?? '')) ?: trim($firstName.' '.$lastName);
-            $mobile = trim((string) ($row['mobile'] ?? '')) ?: null;
-            $username = trim((string) ($row['username'] ?? ''));
+            $name = trim((string) ($row['name'] ?? ''));
+            $username = '';
 
             $validationData = [
                 'name' => $name,
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-                'username' => $username ?: 'generated_username',
                 'email' => $email,
-                'mobile' => $mobile,
             ];
             $validator = Validator::make($validationData, [
                 'name' => ['required', 'string', 'max:120'],
-                'first_name' => ['required', 'string', 'max:80'],
-                'last_name' => ['required', 'string', 'max:80'],
-                'username' => ['required', 'string', 'alpha_dash', 'max:60'],
                 'email' => ['required', 'email', 'max:190'],
-                'mobile' => ['nullable', 'string', 'max:32'],
             ]);
 
             if ($validator->fails()) {
@@ -174,23 +162,13 @@ class MemberController extends Controller
                 return back()->withErrors(['citizen_import' => "CSV row {$line}: the username is already in use."]);
             }
 
-            if ($mobile !== null) {
-                if (isset($seenMobiles[$mobile]) || User::query()->where('mobile', $mobile)->exists()) {
-                    return back()->withErrors(['citizen_import' => "CSV row {$line}: the mobile number is already in use."]);
-                }
-                $seenMobiles[$mobile] = true;
-            }
-
             $seenEmails[$email] = true;
             $seenUsernames[strtolower($username)] = true;
             $prepared[] = [
                 'line' => $line,
                 'name' => $name,
-                'first_name' => $firstName,
-                'last_name' => $lastName,
                 'username' => $username,
                 'email' => $email,
-                'mobile' => $mobile,
             ];
         }
 
@@ -200,7 +178,6 @@ class MemberController extends Controller
                 'name' => $citizen['name'],
                 'username' => $citizen['username'],
                 'email' => $citizen['email'],
-                'mobile' => $citizen['mobile'],
                 'password' => $temporaryCode,
                 'must_change_password' => true,
                 'is_active' => true,
@@ -209,10 +186,7 @@ class MemberController extends Controller
                 'verified_at' => now(),
                 'role' => 'citizen',
             ]);
-            $user->forceFill([
-                'first_name' => $citizen['first_name'],
-                'last_name' => $citizen['last_name'],
-            ])->save();
+            $user->save();
 
             try {
                 $emailOtpService->sendTemporaryPassword($citizen['email'], $citizen['name'], $temporaryCode);
@@ -307,7 +281,7 @@ class MemberController extends Controller
     {
         $data = $request->validateWithBag('changePassword', [
             'change_password_member_id' => ['required', 'in:'.$member->id],
-            'password' => ['required', 'confirmed', Password::min(8)->numbers()->symbols()],
+            'password' => ['required', 'confirmed', PasswordPolicy::rule()],
         ], [
             'change_password_member_id.in' => 'The account selection is invalid. Please try again.',
             'password.confirmed' => 'The two passwords do not match.',

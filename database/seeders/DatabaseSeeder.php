@@ -18,14 +18,14 @@ class DatabaseSeeder extends Seeder
             ['key'=>'litter','name'=>'Improper Garbage Disposal & Littering','color'=>'#1f6b45','keywords_en'=>['garbage','trash','waste','litter','throw']],
             ['key'=>'dumping','name'=>'Illegal Dumping','color'=>'#1f6b45','keywords_en'=>['dump','trash','waste']],
             ['key'=>'collection','name'=>'Uncollected Garbage & Waste Collection','color'=>'#1f6b45','keywords_en'=>['collection','garbage','trash']],
-            ['key'=>'flood','name'=>'Drainage & Flooding','color'=>'#2a5a8c','keywords_en'=>['flood','drain','clog','canal']],
+            ['key'=>'flood','name'=>'Drainage & Waterway Obstruction / Flooding','color'=>'#2a5a8c','keywords_en'=>['flood','drain','clog','canal']],
             ['key'=>'health','name'=>'Sanitation & Public Hygiene','color'=>'#a1274b','keywords_en'=>['sanitation','dengue','mosquito','sewage']],
-            ['key'=>'road','name'=>'Road or Street Damage','color'=>'#8a5a00','keywords_en'=>['road','pothole','street']],
-            ['key'=>'fire','name'=>'Open or Dangerous Burning','color'=>'#8a5a00','keywords_en'=>['burning','fire','trash']],
+            ['key'=>'fire','name'=>'Open or Dangerous Burning','color'=>'#8a5a00','keywords_en'=>['burning','burn','fire','smoke','open burning','trash'],'is_active'=>true],
             ['key'=>'other','name'=>'Others','color'=>'#4b3f8f','keywords_en'=>[]],
         ] as $category) {
             ConcernCategory::updateOrCreate(['key'=>$category['key']], $category);
         }
+        ConcernCategory::where('key', 'road')->update(['is_active' => false]);
         foreach (config('admin.defaults') as $role => $perms) {
             foreach ($perms as $permission => $allowed) {
                 RolePermission::updateOrCreate(['role' => $role, 'permission' => $permission], ['allowed' => $allowed]);
@@ -60,6 +60,7 @@ class DatabaseSeeder extends Seeder
 
         // A few demo ordinances so the matcher has something to suggest
         $this->call(DemoOrdinanceSeeder::class);
+        $this->call(FolderOrdinanceSeeder::class);
 
         AuditLog::create([
             'actor_id' => $admin->id, 'actor_name' => $admin->name, 'type' => 'audit',

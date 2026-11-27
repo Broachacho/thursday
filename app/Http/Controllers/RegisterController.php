@@ -8,7 +8,7 @@ use App\Services\EmailOtpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
+use App\Support\PasswordPolicy;
 use Illuminate\Validation\ValidationException;
 
 /** Handles citizen self-chosen password registration + email verification, and open municipal staff registration. */
@@ -27,7 +27,7 @@ class RegisterController extends Controller
             'first_name' => ['required', 'string', 'max:80'],
             'last_name'  => ['required', 'string', 'max:80'],
             'email'      => ['required', 'email', 'max:190', 'unique:users,email'],
-            'password'   => ['required', Password::min(8)],
+            'password'   => ['required', PasswordPolicy::rule()],
             'terms'      => ['accepted'],
         ], [
             'first_name.required' => 'Please enter your first name.',
@@ -183,7 +183,7 @@ class RegisterController extends Controller
             'last_name'   => ['required', 'string', 'max:80'],
             'email'       => ['required', 'email', 'max:190', 'unique:users,email'],
             'employee_id' => ['required', 'string', 'max:60', 'unique:users,employee_id'],
-            'password'    => ['required', Password::min(8)],
+            'password'    => ['required', PasswordPolicy::rule()],
             'terms'       => ['accepted'],
         ], [
             'password.min'   => 'Use at least 8 characters.',

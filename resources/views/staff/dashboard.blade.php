@@ -33,7 +33,7 @@
     </select></div>
   <div><label for="fc">Category</label>
     <select id="fc" name="category"><option value="">All categories</option>
-      @foreach(config('concerns.categories') as $k => $c)<option value="{{ $k }}" @selected($category === $k)>{{ $c['label'] }}</option>@endforeach
+      @foreach(config('concerns.categories') as $k => $c)@if($c['selectable'] ?? true)<option value="{{ $k }}" @selected($category === $k)>{{ $c['label'] }}</option>@endif @endforeach
     </select></div>
   <div><label for="fd">Date range</label>
     <select id="fd" name="period">
@@ -129,7 +129,7 @@
 <script>
 const LABELS = @json($labels);
 const SERIES = @json($chart);
-const COLORS = { waste: "#2e9e6b", flood: "#3b78b8", health: "#d9577e", road: "#e0a02e", other: "#8b7fc7" };
+const COLORS = { waste: "#2e9e6b", flood: "#3b78b8", health: "#d9577e", road: "#e0a02e", fire: "#d97706", other: "#8b7fc7" };
 const el = id => document.getElementById(id);
 
 document.addEventListener("DOMContentLoaded", () => {

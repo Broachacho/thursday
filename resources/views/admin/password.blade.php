@@ -22,8 +22,8 @@
 
         <div class="field">
             <label for="password">New password</label>
-            <input id="password" type="password" name="password" minlength="8" placeholder="Enter a new password" autocomplete="new-password" required>
-            <div class="hint">Use at least 8 characters, including a number and symbol.</div>
+            <input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required placeholder="{{ \App\Support\PasswordPolicy::PLACEHOLDER }}" pattern="{{ \App\Support\PasswordPolicy::PATTERN }}" title="{{ \App\Support\PasswordPolicy::TITLE }}">
+            <div class="hint">Use at least 8 characters, including letters, numbers and a special character (e.g. @ # $ !).</div>
             @error('password')<div class="error">{{ $message }}</div>@enderror
         </div>
 

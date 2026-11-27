@@ -7,7 +7,7 @@ use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
+use App\Support\PasswordPolicy;
 
 /** Sign in and sign out for every role. */
 class AuthController extends Controller
@@ -90,7 +90,7 @@ class AuthController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', PasswordPolicy::rule()],
         ], [
             'password.min' => 'Use at least 8 characters.',
             'password.confirmed' => 'The two passwords do not match.',

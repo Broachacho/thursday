@@ -8,6 +8,7 @@ use App\Models\Barangay;
 use App\Models\AuditLog;
 use App\Services\AuditLogger;
 use App\Services\OrdinanceMatcher;
+use App\Support\VictoriaBoundary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -56,14 +57,18 @@ class ConcernController extends Controller
             'barangay'     => ['required', Rule::in(Barangay::where('is_active',true)->pluck('name')->all())],
             'concern'      => ['required', 'string', 'min:10', 'max:2000'],
             'location'     => ['nullable', 'string', 'max:150'],
-            'latitude'     => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude'    => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude'     => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude'    => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'categories'   => ['nullable', 'array'],
-            'categories.*' => [Rule::in(array_keys(config('concerns.categories')))],
+            'categories.*' => [Rule::in(collect(config('concerns.categories'))
+                ->filter(fn ($category) => $category['selectable'] ?? true)
+                ->keys()->all())],
             'photo'        => [empty($draft['photo_path']) ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png', 'max:5120'],
         ], [
             'barangay.required' => 'Please select a barangay.',
             'barangay.in'       => 'Please select a barangay from the list.',
+            'latitude.required_with' => 'Please provide both coordinates for the map pin.',
+            'longitude.required_with' => 'Please provide both coordinates for the map pin.',
             'concern.required'  => 'Please describe your concern (at least 10 characters).',
             'concern.min'       => 'Please describe your concern (at least 10 characters).',
             'photo.required'    => 'Please upload a JPG or PNG photo.',
@@ -71,6 +76,15 @@ class ConcernController extends Controller
             'photo.max'         => 'Photo must be 5 MB or smaller.',
             'photo.uploaded'    => 'The photo could not be uploaded. It must be 5 MB or smaller.',
         ]);
+
+        if (
+            isset($data['latitude'], $data['longitude'])
+            && ! VictoriaBoundary::contains((float) $data['latitude'], (float) $data['longitude'])
+        ) {
+            return back()->withInput()->withErrors([
+                'latitude' => 'The map pin must be inside Victoria. Please choose a location within the municipality boundary.',
+            ]);
+        }
 
         $photoPath = $draft['photo_path'] ?? null;
         $photoName = $draft['photo_name'] ?? null;
@@ -193,7 +207,10 @@ class ConcernController extends Controller
             }
         }
 
-        $concern = DB::transaction(function () use ($draft, $request) {
+        $reviewers = Concern::primaryReviewersFor($draft['categories'] ?? []);
+        $assignedTo = $reviewers ? implode('; ', $reviewers) : null;
+
+        $concern = DB::transaction(function () use ($draft, $request, $assignedTo) {
             $year = now()->year;
             DB::table('concern_reference_sequences')->insertOrIgnore([
                 'reference_year' => $year,
@@ -231,6 +248,7 @@ class ConcernController extends Controller
                 'photo_name'   => $draft['photo_name'],
                 'photo_size'   => $draft['photo_size'] ?? 0,
                 'submitted_at' => now(),
+                'assigned_to'  => $assignedTo,
             ]);
         });
 

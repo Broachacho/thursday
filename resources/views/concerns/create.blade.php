@@ -60,10 +60,11 @@
             <h3 id="locationMapTitle">Pin Location on Map</h3>
             <button type="button" class="btn location-current-btn" id="useCurrentLocation">Use my current location</button>
           </div>
-          <p class="hint location-map-message" id="locationMessage" aria-live="polite">Click the map to place a pin, or use your current location.</p>
-          <div id="locationMap" class="location-map" role="application" aria-label="Map of Victoria. Click to place a pin or drag the marker." data-barangay-coordinates='@json(config("concerns.barangay_coordinates"))'></div>
+          <p class="hint location-map-message" id="locationMessage" aria-live="polite">Select a barangay to center the map and set a starting pin, then click or drag the pin to the exact location inside Victoria.</p>
+          <div id="locationMap" class="location-map" role="application" aria-label="Map of Victoria. Place or drag the pin only inside the municipal boundary." data-barangay-coordinates='@json(config("concerns.barangay_coordinates"))' data-victoria-boundary='@json(config("concerns.victoria_boundary"))'></div>
           <input type="hidden" id="latitude" name="latitude" value="{{ $v('latitude') }}">
           <input type="hidden" id="longitude" name="longitude" value="{{ $v('longitude') }}">
+          @error('latitude')<div class="error show" role="alert">{{ $message }}</div>@enderror
           <div class="concern-form-field barangay-field">
             <label class="field" for="barangay">Select Barangay *</label>
             <select id="barangay" name="barangay" class="{{ $errors->has('barangay') ? 'invalid' : '' }}" required>
@@ -105,13 +106,14 @@
 <script>
 const CATS = @json($cats);
 const $ = id => document.getElementById(id);
-let selected = @json(array_values((array) old('categories', $draft['categories'] ?? [])));
+let selected = @json(array_values((array) old('categories', $draft['categories'] ?? [])))
+  .filter(k => CATS[k] && CATS[k].selectable !== false);
 let dismissed = new Set();
 
 function detect(){
   const t = $("concern").value.toLowerCase();
   const found = [];
-  Object.entries(CATS).forEach(([k,c])=>{
+  Object.entries(CATS).filter(([,c])=>c.selectable !== false).forEach(([k,c])=>{
     const hits = (c.kw || []).filter(w=>t.includes(w));
     if(hits.length){
       found.push(...hits);
@@ -140,7 +142,7 @@ function render(){
     $("catInputs").appendChild(h);
   });
   $("menu").innerHTML = "";
-  Object.entries(CATS).filter(([k])=>!selected.includes(k)).forEach(([k,c])=>{
+  Object.entries(CATS).filter(([k,c])=>c.selectable !== false && !selected.includes(k)).forEach(([k,c])=>{
     const b = document.createElement("button"); b.type = "button"; b.textContent = c.label;
     b.onclick = ()=>{ selected.push(k); dismissed.delete(k); $("menu").classList.remove("open"); render(); };
     $("menu").appendChild(b);

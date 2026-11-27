@@ -20,12 +20,19 @@ class AppServiceProvider extends ServiceProvider
         try {
             if (Schema::hasTable('concern_categories')) {
                 $categories = [];
+                $defaults = config('concerns.categories');
                 foreach (ConcernCategory::where('is_active', true)->get() as $category) {
                     $categories[$category->key] = [
                         'label' => $category->name,
-                        'cls' => $category->key === 'flood' ? 'flood' : ($category->key === 'health' ? 'health' : ($category->key === 'road' ? 'road' : ($category->key === 'other' ? 'other' : 'waste'))),
+                        'cls' => $category->key === 'flood' ? 'flood' : ($category->key === 'health' ? 'health' : ($category->key === 'road' ? 'road' : ($category->key === 'fire' ? 'fire' : ($category->key === 'other' ? 'other' : 'waste')))),
                         'kw' => $category->keywords_en ?: [],
+                        'selectable' => $defaults[$category->key]['selectable'] ?? true,
                     ];
+                }
+                foreach ($defaults as $key => $category) {
+                    if (($category['selectable'] ?? true) === false && ! isset($categories[$key])) {
+                        $categories[$key] = $category;
+                    }
                 }
                 if ($categories) config(['concerns.categories' => $categories]);
             }

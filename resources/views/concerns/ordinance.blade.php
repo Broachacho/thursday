@@ -56,7 +56,7 @@
     </div>
     <iframe
       class="ordinance-pdf-frame"
-      src="{{ route('ordinances.preview', $ordinance) }}"
+      src="{{ route('ordinances.preview', $ordinance) }}#toolbar=0&navpanes=0&view=FitH"
       title="PDF preview of {{ $ordinance->number }}"
       loading="lazy"
     ></iframe>

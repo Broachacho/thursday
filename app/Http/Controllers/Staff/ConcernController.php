@@ -213,6 +213,13 @@ class ConcernController extends Controller
     {
         $members = User::where('role','sb_member')->where('is_active',true)
             ->pluck('name')->map(fn ($name) => 'SB member: '.$name);
-        return $members->merge(['Barangay Captain of '.$concern->barangay])->unique()->values()->all();
+        $reviewers = collect($concern->primaryReviewers());
+        $offices = $members->merge($reviewers);
+
+        if ($reviewers->isNotEmpty()) {
+            $offices->push($reviewers->implode('; '));
+        }
+
+        return $offices->push('Barangay Captain of '.$concern->barangay)->unique()->values()->all();
     }
 }

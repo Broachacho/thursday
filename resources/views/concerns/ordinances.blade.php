@@ -6,7 +6,7 @@
 <p class="lead">View-only demo ordinances. These records are not legal advice.</p>
 <form class="card filters" method="GET">
   <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Search ordinance number or title">
-  <select name="category"><option value="">All categories</option>@foreach($cats as $key=>$cat)<option value="{{ $key }}" @selected($filters['category']===$key)>{{ $cat['label'] }}</option>@endforeach</select>
+  <select name="category"><option value="">All categories</option>@foreach($cats as $key=>$cat)@if($cat['selectable'] ?? true)<option value="{{ $key }}" @selected($filters['category']===$key)>{{ $cat['label'] }}</option>@endif @endforeach</select>
   <button type="submit" class="btn primary">Search</button>
 </form>
 <section class="card">

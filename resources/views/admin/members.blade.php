@@ -86,15 +86,15 @@
     <input type="hidden" name="change_password_member_id" value="{{ $member->id }}">
     <div class="field">
       <label for="member-password-{{ $member->id }}">New password</label>
-      <input id="member-password-{{ $member->id }}" type="password" name="password" minlength="8" autocomplete="new-password" required>
+      <input id="member-password-{{ $member->id }}" type="password" name="password" minlength="8" autocomplete="new-password" required placeholder="{{ \App\Support\PasswordPolicy::PLACEHOLDER }}" pattern="{{ \App\Support\PasswordPolicy::PATTERN }}" title="{{ \App\Support\PasswordPolicy::TITLE }}">
       @error('password', 'changePassword')<div class="error">{{ $message }}</div>@enderror
     </div>
     <div class="field">
       <label for="member-password-confirmation-{{ $member->id }}">Confirm new password</label>
-      <input id="member-password-confirmation-{{ $member->id }}" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required>
+      <input id="member-password-confirmation-{{ $member->id }}" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required placeholder="Re-enter the new password">
     </div>
     @error('change_password_member_id', 'changePassword')<div class="error">{{ $message }}</div>@enderror
-    <p class="hint">Use at least 8 characters, including a number and symbol.</p>
+    <p class="hint">Use at least 8 characters, including letters, numbers and a special character (e.g. @ # $ !).</p>
     <div class="actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="btn primary">Change password</button></div>
   </form>
 </dialog>
@@ -123,7 +123,7 @@
 <dialog id="importCitizens" class="dialog dialog-wide">
   <form method="POST" action="{{ route('admin.members.import') }}" enctype="multipart/form-data" class="stack">@csrf
     <h2>Import citizen accounts</h2>
-    <p class="muted small">Upload a CSV with <b>first_name</b>, <b>last_name</b>, and <b>email</b> columns. Username and mobile are optional; blank usernames are generated automatically. Other columns (including role, password, and status) are ignored. Every imported account is created as a citizen.</p>
+    <p class="muted small">Upload a CSV with <b>name</b> and <b>email</b> columns. Use the full name in the name column (for example, first and last name together). Email addresses must be unique. Other columns (including role, password, and status) are ignored. Every imported account is created as a citizen.</p>
     <p class="muted small">A six-digit temporary sign-in code will be emailed to each citizen. They must choose a new password at first sign-in. Limit: 20 citizens per import.</p>
     <div class="field">
       <label for="citizens-csv">CSV file *</label>

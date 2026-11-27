@@ -10,6 +10,7 @@
     $sel = $selected['match'];            // the selected suggestion (score, ordinance)
     $hits = $selected['hits'];            // keywords found in the concern
     $decided = in_array($concern->decision, ['confirmed', 'rejected'], true);
+    $primaryReviewers = $concern->primaryReviewers();
 @endphp
 <a class="back" href="{{ route('staff.concerns.index') }}">← All concerns</a>
 
@@ -23,6 +24,12 @@
     <span>{{ $concern->barangay }}{{ $concern->location ? ' • '.$concern->location : '' }}</span>
     @if($concern->assigned_to)<span>•</span><span>Assigned to {{ $concern->assigned_to }}</span>@endif</div>
   <div class="chips">@foreach($concern->categoryKeys() as $k)<span class="chip {{ $cats[$k]['cls'] }}">{{ $cats[$k]['label'] }}</span>@endforeach</div>
+    @if($primaryReviewers)
+      <div class="concern-primary-reviewers">
+        <div class="eyebrow">Primary reviewers</div>
+        <div class="chips">@foreach($primaryReviewers as $reviewer)<span class="chip">{{ $reviewer }}</span>@endforeach</div>
+      </div>
+    @endif
 </section>
 
 <div class="grid-split concern-detail-grid">

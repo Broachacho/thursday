@@ -78,15 +78,15 @@
           </div>
           <div class="settings-field">
             <label for="password">New password</label>
-            <input class="settings-input" id="password" type="password" name="password" minlength="8" autocomplete="new-password" required>
+            <input class="settings-input" id="password" type="password" name="password" minlength="8" autocomplete="new-password" required placeholder="{{ \App\Support\PasswordPolicy::PLACEHOLDER }}" pattern="{{ \App\Support\PasswordPolicy::PATTERN }}" title="{{ \App\Support\PasswordPolicy::TITLE }}">
             @error('password')<p class="settings-error" role="alert">{{ $message }}</p>@enderror
           </div>
           <div class="settings-field">
             <label for="password_confirmation">Confirm new password</label>
-            <input class="settings-input" id="password_confirmation" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required>
+            <input class="settings-input" id="password_confirmation" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required placeholder="Re-enter your new password">
           </div>
         </div>
-        <p class="settings-help">Use at least 8 characters, including a number and symbol.</p>
+        <p class="settings-help">Use at least 8 characters, including letters, numbers and a special character (e.g. @ # $ !).</p>
         <button type="submit" class="settings-button settings-button-primary">Update password</button>
         <p class="settings-footnote">Changing your password will sign you out of other sessions.</p>
       </form>

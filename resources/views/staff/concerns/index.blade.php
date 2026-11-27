@@ -17,7 +17,7 @@
   <div><label for="fq">Search</label><input type="search" id="fq" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Reference, keyword or barangay"></div>
   <div><label for="fc">Category</label>
     <select id="fc" name="category"><option value="">All categories</option>
-      @foreach($cats as $k => $c)<option value="{{ $k }}" @selected(($filters['category'] ?? '') === $k)>{{ $c['label'] }}</option>@endforeach
+      @foreach($cats as $k => $c)@if($c['selectable'] ?? true)<option value="{{ $k }}" @selected(($filters['category'] ?? '') === $k)>{{ $c['label'] }}</option>@endif @endforeach
     </select></div>
   <div><label for="fs">Status</label>
     <select id="fs" name="status"><option value="">All statuses</option>

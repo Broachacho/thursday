@@ -192,4 +192,20 @@ class Concern extends Model
     {
         return $this->categories ?: ['other'];
     }
+
+    /** The offices that should review this concern based on its environmental categories. */
+    public function primaryReviewers(): array
+    {
+        return static::primaryReviewersFor($this->categories ?: []);
+    }
+
+    /** Resolve primary reviewers for a set of category keys. */
+    public static function primaryReviewersFor(array $categories): array
+    {
+        $reviewers = config('concerns.primary_reviewers');
+
+        return array_intersect($categories, $reviewers['categories'])
+            ? $reviewers['names']
+            : [];
+    }
 }

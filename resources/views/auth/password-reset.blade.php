@@ -64,7 +64,7 @@
         <div class="split-field">
             <label for="password">New password</label>
             <div class="password-wrap">
-                <input id="password" type="password" name="password" minlength="8" required autofocus placeholder="Create a new password">
+                <input id="password" type="password" name="password" minlength="8" required autofocus placeholder="{{ \App\Support\PasswordPolicy::PLACEHOLDER }}" pattern="{{ \App\Support\PasswordPolicy::PATTERN }}" title="{{ \App\Support\PasswordPolicy::TITLE }}">
                 <button type="button" class="password-toggle" data-password-toggle="password">Show</button>
             </div>
             <div class="split-hint">Use at least 8 characters. A unique passphrase works best.</div>

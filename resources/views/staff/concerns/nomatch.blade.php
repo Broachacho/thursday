@@ -7,6 +7,7 @@
 @php
     $cats = config('concerns.categories');
     [$label, $cls] = $concern->staffStatus();
+    $primaryReviewers = $concern->primaryReviewers();
 @endphp
 <a class="back" href="{{ route('staff.concerns.index') }}">← All concerns</a>
 
@@ -18,6 +19,12 @@
   <p class="quote">“{{ $concern->description }}”</p>
   <div class="meta-row"><span>Submitted {{ $concern->submitted_at->format('j M Y, h:i A') }}</span><span>•</span><span>{{ $concern->barangay }}{{ $concern->location ? ' • '.$concern->location : '' }}</span></div>
   <div class="chips">@foreach($concern->categoryKeys() as $k)<span class="chip {{ $cats[$k]['cls'] }}">{{ $cats[$k]['label'] }}</span>@endforeach</div>
+  @if($primaryReviewers)
+    <div class="concern-primary-reviewers">
+      <div class="eyebrow">Primary reviewers</div>
+      <div class="chips">@foreach($primaryReviewers as $reviewer)<span class="chip">{{ $reviewer }}</span>@endforeach</div>
+    </div>
+  @endif
 </section>
 
 <section class="card mb">

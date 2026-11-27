@@ -1,0 +1,71 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Ordinance;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+/** Imports local ordinance PDFs as draft records until their metadata is verified. */
+class FolderOrdinanceSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $directory = base_path('Ordinances');
+        if (! File::isDirectory($directory)) {
+            throw new RuntimeException("Ordinance PDF folder is missing: {$directory}");
+        }
+
+        $files = collect(File::files($directory))
+            ->filter(fn ($file) => strtolower($file->getExtension()) === 'pdf')
+            ->sortBy(fn ($file) => strtolower($file->getFilename()))
+            ->values();
+
+        if ($files->isEmpty()) {
+            throw new RuntimeException("No PDF files found in the ordinance folder: {$directory}");
+        }
+
+        foreach ($files as $file) {
+            $filename = $file->getFilename();
+            $stem = pathinfo($filename, PATHINFO_FILENAME);
+            $numberSuffix = preg_replace('/^ordinance[\s_.-]*no\.?[\s_.-]*/i', '', $stem);
+            $numberSuffix = trim($numberSuffix, " \t\n\r\0\x0B._-");
+
+            if ($numberSuffix === '') {
+                throw new RuntimeException("Unable to derive an ordinance number from filename: {$filename}");
+            }
+
+            $sourcePath = $file->getRealPath();
+            if ($sourcePath === false) {
+                throw new RuntimeException("Unable to resolve ordinance PDF path: {$filename}");
+            }
+
+            $filePath = 'ordinance-files/'.$filename;
+            if (! Storage::disk('local')->put($filePath, File::get($sourcePath))) {
+                throw new RuntimeException("Unable to copy ordinance PDF into local storage: {$filePath}");
+            }
+
+            $number = 'Ordinance No. '.$numberSuffix;
+            $ordinance = Ordinance::firstOrNew(['number' => $number]);
+
+            if (! $ordinance->exists) {
+                $ordinance->fill([
+                    'title' => $number.' (Metadata Pending)',
+                    'category' => 'other',
+                    'status' => 'Draft',
+                    'version' => 'v1',
+                    'enacted_on' => null,
+                    'keywords' => [],
+                    'summary' => 'Imported from the project Ordinances folder. Verify the official title, category, and keywords before activating this record for recommendations.',
+                    'sections' => [],
+                ]);
+            }
+
+            $ordinance->file_path = $filePath;
+            $ordinance->file_name = $filename;
+            $ordinance->save();
+        }
+    }
+}

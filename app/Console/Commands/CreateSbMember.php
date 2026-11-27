@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rules\Password;
+use App\Support\PasswordPolicy;
 
 /** Command that creates an SB member account (there is no sign-up page for staff). */
 class CreateSbMember extends Command
@@ -25,7 +25,7 @@ class CreateSbMember extends Command
             [
                 'name'     => ['required', 'string', 'max:120'],
                 'email'    => ['required', 'email', 'max:190', 'unique:users,email'],
-                'password' => ['required', Password::min(8)->letters()->numbers()->symbols()],
+                'password' => ['required', PasswordPolicy::rule()],
             ]
         );
 

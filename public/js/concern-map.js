@@ -18,19 +18,104 @@
   let barangayChangedByUser = Boolean(barangaySelect.value);
   let lastAutoLocation = "";
   let barangayCoordinates = {};
+  let victoriaBoundary = [];
+  let lastValidPoint = null;
+
+  function setMessage(text) {
+    message.textContent = text;
+  }
+
+  try {
+    victoriaBoundary = JSON.parse(mapElement.dataset.victoriaBoundary || "[]");
+    if (!Array.isArray(victoriaBoundary) || victoriaBoundary.length < 3) {
+      throw new Error("Victoria boundary is missing");
+    }
+  } catch (error) {
+    setMessage("Victoria's municipal boundary could not be loaded. Map pin selection is unavailable.");
+    currentLocationButton.disabled = true;
+    return;
+  }
 
   try {
     barangayCoordinates = JSON.parse(mapElement.dataset.barangayCoordinates || "{}");
   } catch (error) {
-    setMessage("Barangay locations could not be loaded. You can still place a pin and select the barangay.");
+    setMessage("Barangay locations could not be loaded. You can still place a pin inside Victoria and select the barangay.");
+  }
+
+  function getBarangayPoint(name) {
+    const point = barangayCoordinates[name];
+    if (!Array.isArray(point) || point.length < 2) return null;
+
+    const latitude = Number(point[0]);
+    const longitude = Number(point[1]);
+    return Number.isFinite(latitude) && Number.isFinite(longitude) &&
+      isInsideVictoria(latitude, longitude) ? [latitude, longitude] : null;
+  }
+
+  function moveToSelectedBarangay() {
+    const name = barangaySelect.value;
+    if (!name) return;
+
+    const point = getBarangayPoint(name);
+    if (!point) {
+      setMessage("The selected barangay's map location is unavailable. You can still place a pin inside Victoria.");
+      return;
+    }
+
+    initializeMap().then(function (initialized) {
+      if (!initialized || barangaySelect.value !== name) return;
+
+      map.setView(point, 16);
+      if (updatePin(point[0], point[1])) {
+        setMessage("Map centered on " + name + ". Drag the pin or click inside Victoria to pinpoint the exact location.");
+      }
+    });
   }
 
   barangaySelect.addEventListener("change", function () {
     barangayChangedByUser = true;
+    moveToSelectedBarangay();
   });
 
-  function setMessage(text) {
-    message.textContent = text;
+  function isOnSegment(lat, lng, latA, lngA, latB, lngB) {
+    const epsilon = 1e-10;
+    const crossProduct = (lng - lngA) * (latB - latA) -
+      (lat - latA) * (lngB - lngA);
+
+    return Math.abs(crossProduct) <= epsilon &&
+      lng >= Math.min(lngA, lngB) - epsilon &&
+      lng <= Math.max(lngA, lngB) + epsilon &&
+      lat >= Math.min(latA, latB) - epsilon &&
+      lat <= Math.max(latA, latB) + epsilon;
+  }
+
+  function isInsideVictoria(lat, lng) {
+    let inside = false;
+    let previous = victoriaBoundary.length - 1;
+
+    for (let index = 0; index < victoriaBoundary.length; index++) {
+      const point = victoriaBoundary[index];
+      const previousPoint = victoriaBoundary[previous];
+      if (!Array.isArray(point) || point.length < 2 ||
+          !Array.isArray(previousPoint) || previousPoint.length < 2) return false;
+
+      const pointLat = Number(point[0]);
+      const pointLng = Number(point[1]);
+      const previousLat = Number(previousPoint[0]);
+      const previousLng = Number(previousPoint[1]);
+
+      if (isOnSegment(lat, lng, pointLat, pointLng, previousLat, previousLng)) return true;
+
+      if (((pointLat > lat) !== (previousLat > lat)) &&
+          lng < (previousLng - pointLng) * (lat - pointLat) /
+            (previousLat - pointLat) + pointLng) {
+        inside = !inside;
+      }
+
+      previous = index;
+    }
+
+    return inside;
   }
 
   function closestBarangay(lat, lng) {
@@ -61,6 +146,12 @@
   }
 
   function updatePin(lat, lng) {
+    if (!isInsideVictoria(lat, lng)) {
+      if (marker && lastValidPoint) marker.setLatLng(lastValidPoint);
+      setMessage("The pin must be inside Victoria. Choose a location within the outlined boundary.");
+      return false;
+    }
+
     if (!marker) {
       marker = L.marker([lat, lng], { draggable: true }).addTo(map);
       marker.on("dragend", function () {
@@ -71,6 +162,7 @@
       marker.setLatLng([lat, lng]);
     }
 
+    lastValidPoint = [lat, lng];
     const latText = lat.toFixed(4);
     const lngText = lng.toFixed(4);
     latitudeInput.value = latText;
@@ -94,6 +186,7 @@
     setMessage(nearest
       ? "Pin saved. Closest barangay estimate: " + nearest.name + ". Please verify the selection."
       : "Pin saved. Please select the correct barangay and add a nearby landmark.");
+    return true;
   }
 
   function loadLeaflet() {
@@ -136,16 +229,37 @@
     mapInitialization = loadLeaflet().then(function () {
       const savedLat = Number(latitudeInput.value);
       const savedLng = Number(longitudeInput.value);
+      const hasCoordinates = latitudeInput.value !== "" || longitudeInput.value !== "";
       const hasSavedPoint = Number.isFinite(savedLat) && Number.isFinite(savedLng) &&
         latitudeInput.value !== "" && longitudeInput.value !== "";
+      const savedPointIsInside = hasSavedPoint && isInsideVictoria(savedLat, savedLng);
+
+      if (hasCoordinates && !savedPointIsInside) {
+        latitudeInput.value = "";
+        longitudeInput.value = "";
+      }
+
+      const boundaryBounds = L.latLngBounds(victoriaBoundary);
 
       map = L.map(mapElement, {
         zoomControl: true,
         scrollWheelZoom: true,
         doubleClickZoom: true,
         touchZoom: true,
-        keyboard: true
-      }).setView(hasSavedPoint ? [savedLat, savedLng] : victoriaCenter, hasSavedPoint ? 16 : 13);
+        keyboard: true,
+        minZoom: 11,
+        maxZoom: 19,
+        maxBounds: boundaryBounds,
+        maxBoundsViscosity: 1
+      }).setView(savedPointIsInside ? [savedLat, savedLng] : victoriaCenter, savedPointIsInside ? 16 : 13);
+
+      L.polygon(victoriaBoundary, {
+        color: "#166534",
+        weight: 2,
+        fillColor: "#22c55e",
+        fillOpacity: 0.06,
+        interactive: false
+      }).addTo(map);
 
       const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
@@ -160,14 +274,18 @@
         updatePin(event.latlng.lat, event.latlng.lng);
       });
 
-      if (hasSavedPoint) {
+      if (savedPointIsInside) {
         updatePin(savedLat, savedLng);
       } else {
         marker = L.marker(victoriaCenter, { draggable: true }).addTo(map);
+        lastValidPoint = victoriaCenter;
         marker.on("dragend", function () {
           const point = marker.getLatLng();
           updatePin(point.lat, point.lng);
         });
+        if (hasCoordinates) {
+          setMessage("The saved pin was outside Victoria and has been cleared. Choose a location within the outlined boundary.");
+        }
       }
 
       return new Promise(function (resolve) {
@@ -198,6 +316,10 @@
       navigator.geolocation.getCurrentPosition(function (position) {
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
+        if (!isInsideVictoria(lat, lng)) {
+          setMessage("Your current location is outside Victoria. Choose a location within the outlined boundary.");
+          return;
+        }
         map.setView([lat, lng], 16);
         updatePin(lat, lng);
       }, function (error) {

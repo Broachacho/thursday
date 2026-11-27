@@ -51,7 +51,9 @@ class RecurringController extends Controller
         $data = $request->validate([
             'type'         => ['required', Rule::in([IssueFlag::REVIEW, IssueFlag::NEW_ORDINANCE])],
             'barangay'     => ['required', Rule::in(config('concerns.barangays'))],
-            'category'     => ['required', Rule::in(array_keys(config('concerns.categories')))],
+            'category'     => ['required', Rule::in(collect(config('concerns.categories'))
+                ->filter(fn ($category) => $category['selectable'] ?? true)
+                ->keys()->all())],
             'ordinance_id' => ['nullable', 'exists:ordinances,id'],
         ]);
 

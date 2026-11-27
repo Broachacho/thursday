@@ -7,7 +7,7 @@ use App\Services\EmailOtpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
+use App\Support\PasswordPolicy;
 use Illuminate\Validation\ValidationException;
 
 class AccountController extends Controller
@@ -32,7 +32,7 @@ class AccountController extends Controller
 
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', 'different:current_password', Password::min(8)->numbers()->symbols()],
+            'password' => ['required', 'confirmed', 'different:current_password', PasswordPolicy::rule()],
         ], [
             'current_password.current_password' => 'Your current password is incorrect.',
             'password.different' => 'Choose a password you have not used just now.',

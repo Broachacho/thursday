@@ -8,7 +8,7 @@
 <div class="page-head">
   <div>
     <h1>Ordinance management</h1>
-    <p>Keep the ordinance register and the keywords used for matching up to date.</p>
+    <p>All SB members can upload ordinances and review system-generated recommendations across every category.</p>
   </div>
   <div class="row gap"><button class="btn primary" type="button" data-open="newOrd">+ New ordinance</button></div>
 </div>
@@ -21,7 +21,7 @@
   <div><label for="fq">Search</label><input type="search" id="fq" name="q" value="{{ $filters['q'] }}" placeholder="Number or title"></div>
   <div><label for="fc">Category</label>
     <select id="fc" name="category"><option value="">All categories</option>
-      @foreach($cats as $k => $c)<option value="{{ $k }}" @selected($filters['category'] === $k)>{{ $c['label'] }}</option>@endforeach
+      @foreach($cats as $k => $c)@if($c['selectable'] ?? true)<option value="{{ $k }}" @selected($filters['category'] === $k)>{{ $c['label'] }}</option>@endif @endforeach
     </select></div>
   <div><label for="fs">Status</label>
     <select id="fs" name="status"><option value="">All statuses</option>
@@ -70,7 +70,7 @@
     @error('title')<div class="error show" id="nTitleError" role="alert">{{ $message }}</div>@enderror
 
     <label for="nCat">Category</label>
-    <select id="nCat" name="category" class="{{ $errors->has('category') ? 'invalid' : '' }}" @if($errors->has('category')) aria-invalid="true" aria-describedby="nCatError" @endif>@foreach($cats as $k => $c)<option value="{{ $k }}" @selected(old('category') === $k)>{{ $c['label'] }}</option>@endforeach</select>
+    <select id="nCat" name="category" class="{{ $errors->has('category') ? 'invalid' : '' }}" @if($errors->has('category')) aria-invalid="true" aria-describedby="nCatError" @endif>@foreach($cats as $k => $c)@if($c['selectable'] ?? true)<option value="{{ $k }}" @selected(old('category') === $k)>{{ $c['label'] }}</option>@endif @endforeach</select>
     @error('category')<div class="error show" id="nCatError" role="alert">{{ $message }}</div>@enderror
 
     <label for="nStatus">Status</label>
