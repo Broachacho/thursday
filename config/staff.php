@@ -27,6 +27,7 @@ return [
     // Map centre
     'map_center' => ['lat' => 13.177, 'lng' => 121.278, 'zoom' => 12],
 
-    // A problem counts as "recurring" when it was reported in at least this many different months
+    // Default recurring-issue detection rule; admins can override it on the dashboard.
     'recurring_min_months' => 2,
+    'recurring_min_reports_per_month' => 1,
 ];

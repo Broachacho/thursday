@@ -7,6 +7,9 @@
 @if($errors->has('citizen_import'))
 <div class="flash err" role="alert">{{ $errors->first('citizen_import') }}</div>
 @endif
+@if($errors->has('committee'))
+<div class="flash err" role="alert">{{ $errors->first('committee') }}</div>
+@endif
 <form class="card account-filters" method="GET">
   <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Search name, username or email" aria-label="Search accounts">
   <select name="role" aria-label="Filter by role"><option value="">All roles</option><option value="citizen" @selected($filters['role']==='citizen')>Citizen</option><option value="sb_member" @selected($filters['role']==='sb_member')>SB member</option><option value="admin" @selected($filters['role']==='admin')>Administrator</option></select>
@@ -16,12 +19,40 @@
 </form>
 <section class="card">
   <div class="card-head">
-    <h2>All accounts</h2>
-    <div class="members-actions">
-      <a class="btn" href="{{ route('admin.members.import-template') }}">CSV template</a>
-      <button type="button" class="btn" data-open="importCitizens">Import citizens CSV</button>
+      <div>
+        <h2>Committee assignments</h2>
+        <p class="muted small">Each SB member can be assigned to one committee. Changes save automatically.</p>
+      </div>
     </div>
+    <div class="committee-assignment-list" id="committee-assignments">
+      @forelse($sbMembers as $member)
+        <form class="committee-assignment-row" method="POST" action="{{ route('admin.members.committee', $member) }}" data-committee-assignment>
+          @csrf
+          @method('PUT')
+          <div class="committee-assignment-member">
+            <b>{{ $member->name }}</b>
+            <span class="muted small">{{ $member->username }} · {{ ucfirst($member->status ?: ($member->is_active ? 'active' : 'deactivated')) }}</span>
+          </div>
+          <select name="committee" aria-label="Committee for {{ $member->name }}">
+            <option value="">Unassigned</option>
+            @foreach(config('admin.committees') as $key => $committee)
+              <option value="{{ $key }}" @selected(($member->committees[0] ?? '') === $key)>{{ $committee['name'] }}</option>
+            @endforeach
+          </select>
+        </form>
+      @empty
+        <p class="muted small">No SB member accounts are available.</p>
+      @endforelse
   </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <h2>All accounts</h2>
+      <div class="members-actions">
+        <a class="btn" href="{{ route('admin.members.import-template') }}">CSV template</a>
+        <button type="button" class="btn" data-open="importCitizens">Import citizens CSV</button>
+    </div>
+    </div>
   <table class="table responsive-table" data-sortable>
     <caption>All system accounts</caption>
     <thead><tr><th scope="col" data-sort-type="text">Account</th><th scope="col" data-sort-type="text">Username</th><th scope="col" data-sort-type="text">Role</th><th scope="col" data-sort-type="text">Status</th><th scope="col">Actions</th></tr></thead>
@@ -30,7 +61,14 @@
       <tr>
         <td data-label="Account"><div class="value-sm">{{ $member->name }}</div><div class="muted small">{{ $member->email ?: $member->mobile }}</div></td>
         <td data-label="Username">{{ $member->username }}</td>
-        <td data-label="Role"><span class="tag">{{ $member->roleLabel() }}</span>@if($member->role === 'citizen')<div class="muted small">{{ $member->is_victoria_masterlist ? 'Victoria masterlist' : 'Not on Victoria masterlist' }}</div>@endif</td>
+        <td data-label="Role">
+          <div class="account-role-cell">
+            <span class="tag">{{ $member->roleLabel() }}</span>
+            @if($member->role === 'citizen')
+              <span class="muted small account-role-meta">{{ $member->is_victoria_masterlist ? 'Victoria masterlist' : 'Not on Victoria masterlist' }}</span>
+            @endif
+          </div>
+        </td>
         <td data-label="Status"><span class="pill {{ $member->is_active?'green':'grey' }}">{{ ucfirst($member->status ?: ($member->is_active?'active':'deactivated')) }}</span></td>
         <td data-label="Actions">
           <details class="row-actions">
@@ -133,6 +171,9 @@ const citizensCsvInput=document.getElementById('citizens-csv');
 const citizensCsvName=document.getElementById('citizens-csv-name');
 citizensCsvInput?.addEventListener('change',()=>{
   citizensCsvName.textContent=citizensCsvInput.files?.[0]?.name||'No file chosen';
+});
+document.querySelectorAll('[data-committee-assignment] select').forEach((select)=>{
+  select.addEventListener('change',()=>select.form.requestSubmit());
 });
 @if($errors->has('citizens_csv') || $errors->has('citizen_import'))
 document.addEventListener('DOMContentLoaded',()=>document.getElementById('importCitizens')?.showModal());

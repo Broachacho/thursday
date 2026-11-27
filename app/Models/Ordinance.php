@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\OrdinanceMatcher;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /** An ordinance that can be suggested for a concern.
  *
@@ -19,10 +20,23 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Ordinance extends Model
 {
-    /** The statuses an ordinance can have. "Draft" ordinances are never suggested for concerns. */
-    public const STATUSES = ['Active', 'Under review', 'Draft'];
+    /** Inactive ordinances are never suggested for concerns. */
+    public const STATUSES = ['Active', 'Amended', 'Pending effectivity', 'Inactive'];
+    public const CITIZEN_STATUSES = ['Active', 'Amended', 'Pending effectivity'];
 
     protected $fillable = ['number', 'title', 'category', 'status', 'version', 'enacted_on', 'published_by', 'keywords', 'summary', 'sections', 'file_path', 'file_name'];
+
+    /** Active ordinances eligible for concern matching and published counts. */
+    public function scopePublished($query)
+    {
+        return $query->where('status', 'Active');
+    }
+
+    /** Ordinances available in the citizen-facing register. */
+    public function scopeVisibleToCitizens($query)
+    {
+        return $query->whereIn('status', self::CITIZEN_STATUSES);
+    }
 
     /** How columns are converted: keywords and sections become arrays, enacted_on becomes a date. */
     protected function casts(): array
@@ -37,13 +51,18 @@ class Ordinance extends Model
     /** The suggestions that point to this ordinance. */
     public function matches() { return $this->hasMany(ConcernMatch::class); }
 
-    /** Colour of the status badge: green, amber or gray. */
+    public function authors(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'ordinance_authors')->withTimestamps();
+    }
+
+    /** Colour of the status badge: green, red or amber. */
     public function statusClass(): string
     {
         return match ($this->status) {
-            'Active' => 'green',
-            'Draft'  => 'gray',
-            default  => 'amber',
+            'Active'   => 'green',
+            'Inactive' => 'red',
+            default    => 'amber',
         };
     }
 

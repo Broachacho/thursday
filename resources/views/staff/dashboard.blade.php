@@ -76,50 +76,11 @@
 </section>
 
 {{-- Chart: concerns per month by category --}}
-<section class="card mb">
+<section class="card">
   <h2>Concerns over time, by category</h2>
   <p class="muted small">Monthly concerns received{{ $barangay ? ' in '.$barangay : '' }}. A concern with several categories is counted in each. Click a legend item to hide a category.</p>
   <div class="chart-box"><canvas id="chart" aria-label="Stacked bar chart of concerns per month by category" role="img"></canvas></div>
   <p class="muted small" id="chartFallback" hidden>The chart could not load. <button type="button" class="btn" onclick="location.reload()">Retry</button></p>
-</section>
-
-{{-- Needs your attention --}}
-<section class="card flush">
-  @php($openGaps = $gaps->where('count', '>', 0))
-  <div class="attention-header"><h2>Needs your attention</h2><p class="muted small">Review queue and ordinance gaps across all categories.</p></div>
-  <div class="attention-kpis">
-    <a class="attention-kpi due" href="{{ route('staff.concerns.index',['status'=>'Needs review']) }}" title="Concerns waiting 5 to 6 days">
-      <span>Due soon</span><b>{{ $attention['due'] }}</b><small>Waiting 5–6 days</small>
-    </a>
-    <a class="attention-kpi overdue" href="{{ route('staff.concerns.index',['status'=>'Needs review']) }}" title="Concerns waiting 7 to 29 days">
-      <span>Overdue</span><b>{{ $attention['overdue'] }}</b><small>Waiting 7–29 days</small>
-    </a>
-    <a class="attention-kpi critical" href="{{ route('staff.concerns.index',['status'=>'Needs review']) }}" title="Concerns waiting 30 days or more">
-      <span>Critical</span><b>{{ $attention['critical'] }}</b><small>Waiting 30+ days</small>
-    </a>
-    <a class="attention-kpi gaps" href="#ordinance-gaps" title="View categories with unmatched concerns">
-      <span>Ordinance gaps</span><b>{{ $openGaps->count() }}</b><small>Categories needing a match</small>
-    </a>
-  </div>
-  <div class="attention-details">
-    <section class="attention-detail" id="review-reminders">
-      <h3>Review queue by age</h3>
-      @forelse($reminders as $reminder)
-        @php($age=$reminder->submitted_at->diffInDays(now()))
-        <div class="kv"><span><b>{{ $reminder->reference }}</b><br>{{ $age }} days waiting</span><form method="POST" action="{{ route('staff.concerns.snooze',$reminder) }}">@csrf<button class="btn" type="submit">Snooze 1 day</button></form></div>
-      @empty
-        <p class="muted small mt">No review reminders right now.</p>
-      @endforelse
-    </section>
-    <section class="attention-detail" id="ordinance-gaps">
-      <h3>Ordinance gaps</h3>
-      @forelse($openGaps->take(5) as $gap)
-        <div class="kv"><span><b>{{ $gap['label'] }}</b><br>{{ $gap['count'] }} concerns without a match</span><a class="btn outline" href="{{ route('staff.ordinances.index',['category'=>$gap['key']]) }}">Suggest new ordinance</a></div>
-      @empty
-        <p class="muted small mt">No ordinance gaps found for the selected period.</p>
-      @endforelse
-    </section>
-  </div>
 </section>
 @endsection
 

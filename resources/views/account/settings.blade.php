@@ -9,8 +9,8 @@
   .settings-container{max-width:64rem;margin:0 auto}
   .settings-page-title{font-size:1.75rem;margin:0 0 .35rem;color:#0B1E46}
   .settings-page-lead{color:#64748b;margin:0 0 1.5rem}
-  .settings-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:1.5rem;background:#fff;border:1px solid #e5e7eb;border-radius:.75rem;box-shadow:0 1px 2px rgba(15,23,42,.06);padding:1.5rem;margin-bottom:1.5rem}
-  .settings-card-danger{border-color:#fecaca;background:rgba(254,242,242,.55)}
+  .settings-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:1.5rem;background:linear-gradient(135deg,var(--card,#fff) 0%,var(--blue-bg,#e4eef9) 100%);border:1px solid #e5e7eb;border-radius:.75rem;box-shadow:0 1px 2px rgba(15,23,42,.06);padding:1.5rem;margin-bottom:1.5rem}
+  .settings-card-danger{border-color:#fecaca;background:linear-gradient(135deg,var(--red-bg,#fdf1f0) 0%,var(--card,#fff) 100%)}
   .settings-card-aside{display:flex;flex-direction:column;justify-content:space-between;gap:1rem}
   .settings-card-title{font-size:1rem;font-weight:700;color:#0B1E46;margin:0 0 .4rem;border-left:3px solid #c9a227;padding-left:.6rem}
   .settings-card-danger .settings-card-title{color:#b91c1c}
@@ -55,6 +55,35 @@
       <div class="settings-flash" role="status">{{ session('status') }}</div>
     @endif
   @endunless
+
+  <section class="settings-card">
+    <div class="settings-card-aside">
+      <div>
+        <h2 class="settings-card-title">Personal Details</h2>
+        <p class="settings-description">Update the name and username shown on your account.</p>
+      </div>
+    </div>
+    <div>
+      <form method="POST" action="{{ route('account.settings.profile') }}">
+        @csrf
+        @method('PUT')
+        <div class="settings-fields-two">
+          <div class="settings-field">
+            <label for="account_name">Name</label>
+            <input class="settings-input" id="account_name" type="text" name="name" maxlength="120" value="{{ old('name', $user->name) }}" required>
+            @error('name')<p class="settings-error" role="alert">{{ $message }}</p>@enderror
+          </div>
+          <div class="settings-field">
+            <label for="account_username">Username</label>
+            <input class="settings-input" id="account_username" type="text" name="username" maxlength="60" pattern="[A-Za-z0-9._-]+" value="{{ old('username', $user->username) }}" required>
+            @error('username')<p class="settings-error" role="alert">{{ $message }}</p>@enderror
+          </div>
+        </div>
+        <p class="settings-help">Usernames may contain letters, numbers, periods, underscores, and hyphens.</p>
+        <button type="submit" class="settings-button settings-button-primary">Save personal details</button>
+      </form>
+    </div>
+  </section>
 
   <section class="settings-card">
     <div class="settings-card-aside">

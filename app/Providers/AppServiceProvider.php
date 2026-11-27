@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
             if (Schema::hasTable('concern_categories')) {
                 $categories = [];
                 $defaults = config('concerns.categories');
+                $environmentCategoryKeys = ConcernCategory::pluck('key')->all();
                 foreach (ConcernCategory::where('is_active', true)->get() as $category) {
                     $categories[$category->key] = [
                         'label' => $category->name,
@@ -35,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
                     }
                 }
                 if ($categories) config(['concerns.categories' => $categories]);
+                if ($environmentCategoryKeys) {
+                    config(['concerns.environment_category_keys' => $environmentCategoryKeys]);
+                }
             }
             if (Schema::hasTable('barangays')) {
                 $barangays = Barangay::where('is_active', true)->orderBy('name')->pluck('name')->all();

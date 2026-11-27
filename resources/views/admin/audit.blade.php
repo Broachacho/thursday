@@ -33,22 +33,30 @@
     </form>
 
     {{-- One row per event: what happened, who did it, when --}}
-    <table class="table responsive-table" data-sortable>
-        <caption>{{ $tab === 'audit' ? 'Audit trail events' : 'Workspace history events' }}</caption>
-        <thead><tr><th scope="col" data-sort-type="text">Event</th><th scope="col" data-sort-type="text">User</th><th scope="col" data-sort-type="text">Target</th><th scope="col" data-sort-type="date">Time</th></tr></thead>
-        <tbody>
-        @forelse($logs as $log)
-            <tr>
-                <td data-label="Event"><div class="value-sm">{{ $log->event }}</div><div class="muted small">{{ $log->detail }}</div></td>
-                <td data-label="User">{{ $log->actor_name }}</td>
-                <td data-label="Target">{{ $log->detail ?: '—' }}</td>
-                <td data-label="Time" data-sort="{{ $log->created_at->toIso8601String() }}" class="muted">{{ $log->when_label }}</td>
-            </tr>
-        @empty
-            <tr><td colspan="4" class="muted empty">No events in the last {{ $days }} days.</td></tr>
-        @endforelse
-        </tbody>
-    </table>
+    <div class="audit-table-wrap">
+        <table class="table responsive-table audit-table" data-sortable>
+            <caption>{{ $tab === 'audit' ? 'Audit trail events' : 'Workspace history events' }}</caption>
+            <colgroup>
+                <col class="audit-event-column">
+                <col class="audit-user-column">
+                <col class="audit-target-column">
+                <col class="audit-time-column">
+            </colgroup>
+            <thead><tr><th scope="col" data-sort-type="text">Event</th><th scope="col" data-sort-type="text">User</th><th scope="col" data-sort-type="text">Target</th><th scope="col" data-sort-type="date">Time</th></tr></thead>
+            <tbody>
+            @forelse($logs as $log)
+                <tr>
+                    <td data-label="Event"><div class="value-sm">{{ $log->event }}</div><div class="muted small">{{ $log->detail }}</div></td>
+                    <td data-label="User">{{ $log->actor_name }}</td>
+                    <td data-label="Target">{{ $log->detail ?: '—' }}</td>
+                    <td data-label="Time" data-sort="{{ $log->created_at->toIso8601String() }}" class="muted">{{ $log->when_label }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="4" class="muted empty">No events in the last {{ $days }} days.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
 
     {{-- Footer: "Showing x of y" and the Previous / Next page links --}}
     <div class="row-split small muted">

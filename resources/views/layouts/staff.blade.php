@@ -22,7 +22,6 @@
         ['staff.concerns.index', 'Concerns', 'staff.concerns.*'],
         ['staff.recurring', 'Recurring issues', 'staff.recurring*'],
         ['staff.ordinances.index', 'Ordinances', 'staff.ordinances.*'],
-        ['staff.categories.index', 'Categories', 'staff.categories.*'],
         ['staff.reports', 'Reports', 'staff.reports*'],
     ];
     $u = auth()->user();

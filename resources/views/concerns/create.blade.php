@@ -20,22 +20,21 @@
         <div class="concern-form-field concern-description-field">
           <label class="field" for="concern">Describe your concern *</label>
           <textarea id="concern" name="concern" maxlength="2000" class="{{ $errors->has('concern') ? 'invalid' : '' }}" placeholder="What happened, where, and when?">{{ $v('concern') }}</textarea>
-          <div class="hint">You can write in English or Filipino. Describe what happened, where and when.</div>
+          <div class="hint">Reminder: Write in English only. Include what happened, where, and when.</div>
           <div class="counter"><span id="count">0</span> / 2,000 characters</div>
           @error('concern')<div class="error show">{{ $message }}</div>@enderror
         </div>
 
         <div class="concern-form-field categories-field">
-          <div class="field">Detected / selected issue categories</div>
-          <div class="chips" id="chips"></div>
-          <div class="hint" id="detectedFrom" style="display:none">Detected from: <b></b></div>
-          <details class="hint"><summary>How categories are detected</summary><p>Category suggestions use predefined English keywords. You can still describe your concern in English or Filipino and add or remove categories as needed.</p></details>
-          <div id="catInputs"></div>
-          <div class="add-wrap" style="margin-top:8px">
-            <button type="button" class="btn-add" id="addBtn">+ Add category</button>
-            <div class="menu" id="menu"></div>
+          <div class="categories-header">
+            <div class="field categories-title">Issue categories</div>
+            <div class="add-wrap">
+              <button type="button" class="btn-add" id="addBtn" aria-expanded="false" aria-controls="menu">+ Add category</button>
+              <div class="menu" id="menu" role="group" aria-label="Available categories"></div>
+            </div>
           </div>
-          <div class="hint">One concern can have multiple categories. Remove or add a category if needed.</div>
+          <div class="chips categories-chips" id="chips" aria-live="polite"></div>
+          <div id="catInputs"></div>
           @error('categories.*')<div class="error show">{{ $message }}</div>@enderror
         </div>
 
@@ -85,7 +84,6 @@
       </div>
 
       <div class="concern-form-bottom">
-        <div class="notice concern-advisory">Your report supports municipal review. Ordinance suggestions are not legal advice or a promise of resolution.</div>
         <div class="actions">
           <button type="submit" class="btn primary">Review concern &rarr;</button>
           <button type="submit" class="btn" form="clear-form">Clear form</button>
@@ -112,24 +110,15 @@ let dismissed = new Set();
 
 function detect(){
   const t = $("concern").value.toLowerCase();
-  const found = [];
   Object.entries(CATS).filter(([,c])=>c.selectable !== false).forEach(([k,c])=>{
     const hits = (c.kw || []).filter(w=>t.includes(w));
     if(hits.length){
-      found.push(...hits);
       if(!dismissed.has(k) && !selected.includes(k)) selected.push(k);
     }
   });
-  const detector = $("detectedFrom");
-  if(found.length){
-    detector.style.display="block";
-    detector.querySelector("b").textContent=[...new Set(found)].join(", ");
-  } else {
-    detector.style.display="none";
-  }
 }
 function render(){
-  $("chips").innerHTML = selected.length ? "" : '<span class="hint" style="margin:0">None detected yet</span>';
+  $("chips").innerHTML = selected.length ? "" : '<span class="categories-empty">None selected</span>';
   $("catInputs").innerHTML = "";
   selected.forEach(k=>{
     const s = document.createElement("span"); s.className = "chip " + CATS[k].cls;
@@ -144,12 +133,21 @@ function render(){
   $("menu").innerHTML = "";
   Object.entries(CATS).filter(([k,c])=>c.selectable !== false && !selected.includes(k)).forEach(([k,c])=>{
     const b = document.createElement("button"); b.type = "button"; b.textContent = c.label;
-    b.onclick = ()=>{ selected.push(k); dismissed.delete(k); $("menu").classList.remove("open"); render(); };
+    b.onclick = ()=>{ selected.push(k); dismissed.delete(k); closeMenu(); render(); };
     $("menu").appendChild(b);
   });
 }
-$("addBtn").onclick = e=>{ e.stopPropagation(); $("menu").classList.toggle("open"); };
-document.addEventListener("click", ()=>$("menu").classList.remove("open"));
+function closeMenu(){
+  $("menu").classList.remove("open");
+  $("addBtn").setAttribute("aria-expanded","false");
+}
+$("addBtn").onclick = e=>{
+  e.stopPropagation();
+  const open = !$("menu").classList.contains("open");
+  $("menu").classList.toggle("open", open);
+  $("addBtn").setAttribute("aria-expanded", String(open));
+};
+document.addEventListener("click", closeMenu);
 
 $("concern").addEventListener("input", ()=>{
   const length=$("concern").value.length;

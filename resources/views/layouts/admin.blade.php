@@ -38,7 +38,7 @@
                 @endif
                 @if($u->isAdmin())
                     <a href="{{ route('admin.members.index') }}" class="nav-link {{ request()->routeIs('admin.members.*') ? 'active' : '' }}">Accounts</a>
-                    <a href="{{ route('admin.barangays.index') }}" class="nav-link {{ request()->routeIs('admin.barangays.*') ? 'active' : '' }}">Barangays</a>
+                    <a href="{{ route('admin.barangays.index') }}" class="nav-link {{ request()->routeIs('admin.barangays.*') ? 'active' : '' }}">Barangay</a>
                 @endif
             </nav>
             <div class="role-right-zone">

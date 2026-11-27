@@ -43,6 +43,33 @@
   $$(".modal-back").forEach(function (m) {
     m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("open"); });
   });
+  $$("[data-file-picker]").forEach(function (picker) {
+    var input = $("[data-file-input]", picker);
+    var clear = $("[data-file-clear]", picker);
+    var status = $("[data-file-status]", picker);
+    if (!input || !clear) return;
+
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      clear.hidden = !file;
+      if (file) {
+        var errorId = input.getAttribute("aria-describedby");
+        var error = errorId ? document.getElementById(errorId) : null;
+        input.classList.remove("invalid");
+        input.removeAttribute("aria-invalid");
+        input.removeAttribute("aria-describedby");
+        if (error) error.hidden = true;
+        if (status) status.textContent = "Selected: " + file.name;
+      }
+    });
+
+    clear.addEventListener("click", function () {
+      input.value = "";
+      clear.hidden = true;
+      if (status) status.textContent = "";
+      input.focus();
+    });
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") $$(".modal-back.open").forEach(function (m) { m.classList.remove("open"); });
   });

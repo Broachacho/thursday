@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Support\PasswordPolicy;
+use Illuminate\Validation\Rule;
 
 /** Admin page for checking and removing accounts. */
 class MemberController extends Controller
@@ -206,12 +207,13 @@ class MemberController extends Controller
 
     public function update(Request $request, User $member)
     {
-        $data = $request->validate([
+        $rules = [
             'name' => ['required','string','max:120'],
             'username' => ['required','string','alpha_dash','max:60','unique:users,username,'.$member->id],
             'email' => ['required','email','max:190','unique:users,email,'.$member->id],
             'mobile' => ['nullable','string','max:32','unique:users,mobile,'.$member->id],
-        ]);
+        ];
+        $data = $request->validate($rules);
         $member->forceFill([
             'name'=>$data['name'],'username'=>$data['username'],'email'=>$data['email'] ?? null,
             'mobile'=>$data['mobile'] ?? null,
@@ -219,6 +221,36 @@ class MemberController extends Controller
         AuditLogger::security('Account edited',$member->username.' · '.$member->roleLabel());
 
         return back()->with('status','Account updated.');
+    }
+
+    public function updateCommittee(Request $request, User $member)
+    {
+        abort_unless($member->isSbMember(), 404);
+
+        $data = $request->validate([
+            'committee' => ['nullable', 'string', Rule::in(array_keys(config('admin.committees', [])))],
+        ]);
+        $committee = $data['committee'] ?? null;
+        $committees = $committee ? [$committee] : null;
+        $previousCommittees = $member->committees ?? [];
+
+        $member->forceFill(['committees' => $committees])->save();
+
+        if ($previousCommittees !== ($committees ?? [])) {
+            $previousNames = array_map(
+                fn ($key) => config('admin.committees.'.$key.'.name', $key),
+                $previousCommittees
+            );
+            $committeeName = $committee
+                ? config('admin.committees.'.$committee.'.name', $committee)
+                : 'Unassigned';
+            AuditLogger::security(
+                'SB committee assignment updated',
+                $member->username.' · '.($previousNames ? implode(', ', $previousNames) : 'Unassigned').' → '.$committeeName
+            );
+        }
+
+        return back()->with('status', 'Committee assignment updated for '.$member->name.'.');
     }
 
     public function toggle(Request $request, User $member)
@@ -309,6 +341,7 @@ class MemberController extends Controller
             ->orderByDesc('is_active')->orderBy('name')->get();
         return view('admin.members', [
             'members' => $members,
+            'sbMembers' => User::query()->where('role', 'sb_member')->orderBy('name')->get(),
             'filters' => ['q'=>$q,'role'=>$role,'status'=>$status],
             'activity' => AuditLog::latest()->limit(10)->get(),
         ]);

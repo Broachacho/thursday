@@ -8,12 +8,16 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-/** Imports local ordinance PDFs as draft records until their metadata is verified. */
+/** Imports local ordinance PDFs as pending-effectivity records until their metadata is verified. */
 class FolderOrdinanceSeeder extends Seeder
 {
     public function run(): void
     {
         $directory = base_path('Ordinances');
+        $knownTitles = [
+            'DIGITAL-INFORMATION-ORDINANCE.pdf' => 'Digital Information Ordinance',
+        ];
+
         if (! File::isDirectory($directory)) {
             throw new RuntimeException("Ordinance PDF folder is missing: {$directory}");
         }
@@ -47,20 +51,32 @@ class FolderOrdinanceSeeder extends Seeder
                 throw new RuntimeException("Unable to copy ordinance PDF into local storage: {$filePath}");
             }
 
-            $number = 'Ordinance No. '.$numberSuffix;
-            $ordinance = Ordinance::firstOrNew(['number' => $number]);
+            $candidateNumber = 'Ordinance No. '.$numberSuffix;
+            $number = strlen($candidateNumber) <= 40 ? $candidateNumber : null;
+            $ordinance = Ordinance::query()
+                ->where('file_path', $filePath)
+                ->first();
+
+            if (! $ordinance && $number !== null) {
+                $ordinance = Ordinance::firstOrNew(['number' => $number]);
+            }
+
+            $ordinance ??= new Ordinance();
+            $ordinance->number = $number;
 
             if (! $ordinance->exists) {
                 $ordinance->fill([
-                    'title' => $number.' (Metadata Pending)',
+                    'title' => $knownTitles[$filename] ?? ($number ?? $stem).' (Metadata Pending)',
                     'category' => 'other',
-                    'status' => 'Draft',
+                    'status' => 'Pending effectivity',
                     'version' => 'v1',
                     'enacted_on' => null,
                     'keywords' => [],
                     'summary' => 'Imported from the project Ordinances folder. Verify the official title, category, and keywords before activating this record for recommendations.',
                     'sections' => [],
                 ]);
+            } elseif (isset($knownTitles[$filename]) && $ordinance->title === $number.' (Metadata Pending)') {
+                $ordinance->title = $knownTitles[$filename];
             }
 
             $ordinance->file_path = $filePath;

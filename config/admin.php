@@ -28,4 +28,28 @@ return [
         'member' => ['manage_members' => false, 'edit_settings' => true,  'view_audit' => true,  'deactivate_account' => false],
         'viewer' => ['manage_members' => false, 'edit_settings' => false, 'view_audit' => false, 'deactivate_account' => false],
     ],
+
+    'committees' => [
+        'environmental_protection' => [
+            'name' => 'Committee on Environmental Protection, Natural Resources, and Solid Waste Management',
+            'focus' => 'Illegal dumping, uncollected garbage, littering, open burning, and waterway obstruction.',
+        ],
+        'public_works' => [
+            'name' => 'Committee on Public Works, Infrastructure, and Flood Control',
+            'focus' => 'Clogged drainage systems, street flooding, road repairs, and public infrastructure improvements.',
+        ],
+        'health_sanitation' => [
+            'name' => 'Committee on Health, Sanitation, and Social Services',
+            'focus' => 'Public hygiene, sanitation hazards, wastewater, and community health ordinances.',
+        ],
+        'rules_ordinances' => [
+            'name' => 'Committee on Rules, Ordinances, Legal Matters, and Good Governance',
+            'focus' => 'Reviewing ordinance gaps, drafting new municipal ordinances, and enforcing existing local laws.',
+        ],
+        'peace_order' => [
+            'name' => 'Committee on Peace and Order, Public Safety, and Disaster Risk Reduction',
+            'focus' => 'Hazardous burning, public safety threats, flood response, and barangay-level enforcement.',
+        ],
+    ],
+    'environment_decision_committee' => 'environmental_protection',
 ];

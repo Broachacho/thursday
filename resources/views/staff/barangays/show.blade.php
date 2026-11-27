@@ -11,7 +11,7 @@
         return [$l, $k, $cats[$c->categoryKeys()[0]]];
     };
 @endphp
-<a class="back" href="{{ route('staff.barangays.index') }}">← Barangay directory</a>
+<x-back-link :href="route('staff.barangays.index')" label="Back to barangay directory" />
 <div class="page-head"><div><h1>{{ $name }}</h1><p>{{ $total }} concerns recorded • {{ $matched }} matched • {{ $unmatched }} unmatched</p></div></div>
 
 <div data-tabs data-initial="{{ $tab }}">

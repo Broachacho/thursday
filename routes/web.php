@@ -4,7 +4,9 @@ use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\SystemHealthController;
+use App\Http\Controllers\Admin\EnvironmentController;
 use App\Http\Controllers\Admin\BarangayController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConcernController;
@@ -59,6 +61,7 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     Route::post('/account/set-password', [AuthController::class, 'updateForcePasswordChange'])->name('password.force.update');
     Route::get('/account/profile', [AccountController::class, 'profile'])->name('account.profile');
     Route::get('/account/settings', [AccountController::class, 'settings'])->name('account.settings');
+    Route::put('/account/settings/profile', [AccountController::class, 'updateProfile'])->name('account.settings.profile');
     Route::put('/account/settings/password', [AccountController::class, 'updatePassword'])->name('account.settings.update');
     Route::post('/account/settings/contact/send-code', [AccountController::class, 'sendContactCode'])
         ->middleware('throttle:3,1')->name('account.settings.contact.send');
@@ -107,10 +110,7 @@ Route::prefix('staff')->name('staff.')->middleware(['auth', 'auth.session', 'act
     Route::get('ordinances', [Staff\OrdinanceController::class, 'index'])->name('ordinances.index');
     Route::post('ordinances', [Staff\OrdinanceController::class, 'store'])->name('ordinances.store');
     Route::get('ordinances/{ordinance}', [Staff\OrdinanceController::class, 'show'])->name('ordinances.show');
-    Route::get('categories', [Staff\CategoryController::class, 'index'])->name('categories.index');
-    Route::post('categories', [Staff\CategoryController::class, 'store'])->name('categories.store');
-    Route::put('categories/{category}', [Staff\CategoryController::class, 'update'])->name('categories.update');
-    Route::post('categories/{category}/toggle', [Staff\CategoryController::class, 'toggle'])->name('categories.toggle');
+    Route::put('ordinances/{ordinance}', [Staff\OrdinanceController::class, 'update'])->name('ordinances.update');
     Route::get('reports', [Staff\ReportsController::class, 'index'])->name('reports');
 });
 
@@ -130,12 +130,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.session', 'act
     Route::post('accounts/import', [MemberController::class, 'importCitizens'])->name('members.import');
     Route::delete('accounts/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
     Route::put('accounts/{member}', [MemberController::class, 'update'])->name('members.update');
+    Route::put('accounts/{member}/committee', [MemberController::class, 'updateCommittee'])->name('members.committee');
     Route::post('accounts/{member}/approve', [MemberController::class, 'approve'])->name('members.approve');
     Route::post('accounts/{member}/decline', [MemberController::class, 'decline'])->name('members.decline');
     Route::post('accounts/{member}/toggle', [MemberController::class, 'toggle'])->name('members.toggle');
     Route::post('accounts/{member}/change-password', [MemberController::class, 'changePassword'])
         ->middleware('throttle:6,1')->name('members.change-password');
     Route::get('health', fn () => redirect()->route('admin.dashboard'))->name('health');
+    Route::get('settings', [SettingsController::class, 'index'])->name('settings');
+    Route::put('settings/recurring-threshold', [SettingsController::class, 'updateRecurringThreshold'])
+        ->name('settings.recurring-threshold');
+    Route::get('environment', [EnvironmentController::class, 'index'])->name('environment.index');
+    Route::post('environment/categories', [EnvironmentController::class, 'store'])->name('environment.categories.store');
+    Route::put('environment/categories/{category}', [EnvironmentController::class, 'update'])->name('environment.categories.update');
+    Route::post('environment/categories/{category}/toggle', [EnvironmentController::class, 'toggle'])
+        ->name('environment.categories.toggle');
     Route::get('barangays', [BarangayController::class, 'index'])->name('barangays.index');
     Route::post('barangays', [BarangayController::class, 'store'])->name('barangays.store');
     Route::put('barangays/{barangay}', [BarangayController::class, 'update'])->name('barangays.update');

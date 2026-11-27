@@ -281,11 +281,11 @@ h1 {
 }
 
 .concern-layout > #form.card {
-  background: var(--card)
+  background: linear-gradient(135deg, var(--card) 0%, var(--blue-bg) 100%)
 }
 
 .card {
-  background: var(--card);
+  background: linear-gradient(135deg, var(--card) 0%, var(--blue-bg) 100%);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 22px 24px;
@@ -419,6 +419,11 @@ textarea:focus {
 .chip.health {
   background: #fde7ee;
   color: #a1274b
+}
+
+.chip.fire {
+  background: #ffebe5;
+  color: #a33b1f
 }
 
 .chip.road {
@@ -987,7 +992,7 @@ html[data-theme="dark"] .menu button:hover {
 }
 
 .dark-card {
-  background: var(--navy);
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-dark) 100%);
   color: #fff;
   border: 0
 }
@@ -1384,6 +1389,149 @@ footer {
   outline-offset: -2px
 }
 
+.citizen-ordinance-filters {
+  grid-template-columns: minmax(140px, 2fr) repeat(4, minmax(100px, 1fr)) auto auto
+}
+
+.citizen-ordinance-register {
+  padding: 0;
+  overflow: hidden
+}
+
+.citizen-ordinance-register .ordinance-register-heading {
+  padding: 16px 18px 6px
+}
+
+.citizen-ordinance-register .ordinance-register-heading h2 {
+  margin: 0 0 2px;
+  font-size: 15px
+}
+
+.citizen-ordinance-register .ordinance-register-heading p {
+  margin: 0
+}
+
+.citizen-ordinance-register .table-wrap {
+  margin-top: 0
+}
+
+.citizen-ordinance-register-table {
+  width: 100%;
+  table-layout: fixed
+}
+
+.citizen-ordinance-register-table .ordinance-number-column { width: 14% }
+.citizen-ordinance-register-table .ordinance-title-column { width: 44% }
+.citizen-ordinance-register-table .ordinance-year-column { width: 10% }
+.citizen-ordinance-register-table .ordinance-category-column { width: 17% }
+.citizen-ordinance-register-table .ordinance-status-column { width: 15% }
+
+.citizen-ordinance-register-table th,
+.citizen-ordinance-register-table td {
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  padding-right: 10px;
+  padding-left: 10px
+}
+
+.citizen-ordinance-register-table th {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  background: #fafbfc;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: nowrap
+}
+
+.citizen-ordinance-register-table tbody tr {
+  background: #fbfcfe;
+  transition: background-color .16s ease
+}
+
+.citizen-ordinance-register-table tbody tr:nth-child(even) {
+  background: #f5f8fc
+}
+
+.citizen-ordinance-register-table tbody tr:hover td {
+  background: #edf4fc
+}
+
+.citizen-ordinance-register-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 #a9bfdc
+}
+
+.citizen-ordinance-register-table td {
+  padding-top: 16px;
+  padding-bottom: 16px;
+  font-size: 12px;
+  transition: background-color .16s ease, box-shadow .16s ease
+}
+
+.citizen-ordinance-register-table td:nth-child(4) .chips {
+  min-width: 0
+}
+
+.citizen-ordinance-register-table td:nth-child(4) .chip {
+  max-width: 100%;
+  white-space: normal
+}
+
+.citizen-ordinance-register-table td:nth-child(5) .badge {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center
+}
+
+.citizen-ordinance-register-table .ordinance-register-title {
+  min-height: 3.2em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: normal
+}
+
+.citizen-ordinance-register .ordinance-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line)
+}
+
+.ordinance-pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px
+}
+
+.ordinance-page-button {
+  padding: 7px 12px;
+  font-size: 12px
+}
+
+.ordinance-page-button[aria-disabled="true"] {
+  opacity: .55;
+  cursor: not-allowed
+}
+
+html[data-theme="dark"] .citizen-ordinance-register-table tbody tr {
+  background: #1c2736
+}
+
+html[data-theme="dark"] .citizen-ordinance-register-table tbody tr:nth-child(even) {
+  background: #202d3e
+}
+
+html[data-theme="dark"] .citizen-ordinance-register-table tbody tr:hover td {
+  background: #273449
+}
+
+html[data-theme="dark"] .citizen-ordinance-register-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 #6682a6
+}
+
 .ref-link {
   font-weight: 700;
   color: var(--primary)
@@ -1394,25 +1542,6 @@ footer {
 }
 
 /* Ordinance detail document */
-.ordinance-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 700
-}
-
-.ordinance-back:hover {
-  text-decoration: none;
-  background: var(--bg)
-}
-
 .ordinance-document {
   background: var(--card);
   border: 1px solid var(--line);
@@ -1562,6 +1691,80 @@ footer {
   text-decoration: none
 }
 
+.citizen-ordinance-detail {
+  padding: 24px 28px;
+  border-radius: 10px
+}
+
+.citizen-ordinance-detail .ordinance-record-head {
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 15px
+}
+
+.citizen-ordinance-detail .ordinance-record-head h1 {
+  font-size: clamp(23px, 3vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -.02em
+}
+
+.citizen-ordinance-detail .ordinance-record-meta {
+  min-width: 145px
+}
+
+.citizen-ordinance-detail .ordinance-overview {
+  gap: 32px;
+  padding: 20px 0
+}
+
+.citizen-ordinance-detail .ordinance-primary-details h2 {
+  margin: 5px 0 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere
+}
+
+.citizen-ordinance-detail .ordinance-meta-list {
+  gap: 11px
+}
+
+.citizen-ordinance-detail .ordinance-meta-list dd {
+  font-size: 12px;
+  overflow-wrap: anywhere
+}
+
+.citizen-ordinance-detail .ordinance-summary p {
+  margin-top: 8px
+}
+
+.citizen-ordinance-detail .ordinance-download {
+  margin-top: 18px;
+  padding: 12px 16px;
+  font-size: 13px
+}
+
+.citizen-ordinance-detail .ordinance-pdf-preview {
+  padding-top: 20px
+}
+
+.citizen-ordinance-detail .ordinance-pdf-frame {
+  height: clamp(620px, 78vh, 820px)
+}
+
+.citizen-ordinance-demo {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-left: 3px solid #f0c36d;
+  border-radius: 6px;
+  background: #fff4db;
+  color: #8a5a00;
+  font-size: 12px
+}
+
+.citizen-ordinance-demo b {
+  display: block;
+  margin-bottom: 2px
+}
+
 @media (max-width: 700px) {
   .ordinance-document {
     padding: 22px 18px
@@ -1592,6 +1795,36 @@ footer {
   .ordinance-pdf-frame {
     height: 68vh;
     min-height: 460px
+  }
+}
+
+@media (max-width: 850px) {
+  .citizen-ordinance-detail {
+    padding: 20px
+  }
+
+  .citizen-ordinance-detail .ordinance-overview {
+    gap: 22px
+  }
+}
+
+@media (max-width: 520px) {
+  .citizen-ordinance-detail {
+    padding: 18px 15px
+  }
+
+  .citizen-ordinance-detail .ordinance-record-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px
+  }
+
+  .citizen-ordinance-detail .ordinance-overview {
+    grid-template-columns: 1fr
+  }
+
+  .citizen-ordinance-detail .ordinance-download {
+    width: 100%
   }
 }
 
@@ -1673,9 +1906,27 @@ footer {
     grid-template-columns: 1fr 1fr
   }
 
+  .citizen-ordinance-filters {
+    grid-template-columns: 1fr 1fr
+  }
+
   .filters input {
     grid-column: 1 / -1
   }
+
+  .citizen-ordinance-register .ordinance-pagination {
+    align-items: flex-start;
+    flex-direction: column
+  }
+
+  .citizen-ordinance-register-table .ordinance-number-column { width: 19% }
+  .citizen-ordinance-register-table .ordinance-title-column { width: 34% }
+  .citizen-ordinance-register-table .ordinance-year-column { width: 10% }
+  .citizen-ordinance-register-table .ordinance-category-column { width: 20% }
+  .citizen-ordinance-register-table .ordinance-status-column { width: 17% }
+  .citizen-ordinance-register-table th { white-space: normal }
+  .citizen-ordinance-register-table th,
+  .citizen-ordinance-register-table td { padding-right: 5px; padding-left: 5px }
 }
 
 .receipt-header {
@@ -1791,8 +2042,56 @@ footer {
   min-height: 180px
 }
 
-.categories-field > .field {
-  margin-bottom: 8px
+.categories-field {
+  padding: 14px;
+  border: 1px solid #d6e2f1;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f8fbff 0%, var(--blue-bg) 100%)
+}
+
+.categories-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px
+}
+
+.categories-title {
+  margin: 0;
+  color: var(--primary);
+  font-weight: 700
+}
+
+.categories-field .btn-add {
+  padding: 6px 10px;
+  border-color: #c7d5e8;
+  color: var(--primary);
+  font-size: 11px
+}
+
+.categories-field .btn-add:hover {
+  border-color: #9bb5d7;
+  background: #e8f0fb
+}
+
+.categories-field .menu {
+  right: 0;
+  left: auto
+}
+
+.categories-chips {
+  min-height: 30px
+}
+
+.categories-chips .chip {
+  padding: 7px 12px;
+  font-size: 12px
+}
+
+.categories-empty {
+  color: var(--muted);
+  font-size: 12px
 }
 
 .concern-form-bottom {
@@ -1813,6 +2112,10 @@ footer {
 @media (max-width: 767px) {
   .concern-form-grid {
     grid-template-columns: 1fr
+  }
+
+  .categories-header {
+    align-items: flex-start
   }
 
   .concern-description-field textarea {
@@ -1992,7 +2295,7 @@ footer {
   margin: 0;
   border-radius: 12px;
   border-color: rgba(42, 90, 140, .22);
-  background: var(--blue-bg);
+  background: linear-gradient(135deg, #f5f9ff 0%, var(--blue-bg) 100%);
   box-shadow: 0 3px 12px rgba(20, 32, 54, .04);
   transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, background-color .16s ease
 }
@@ -2008,7 +2311,7 @@ footer {
 .dashboard-overview .stat:hover {
   transform: translateY(-2px);
   border-color: var(--blue);
-  background: #edf5ff;
+  background: linear-gradient(135deg, #eef5ff 0%, #dce9f8 100%);
   box-shadow: 0 8px 18px rgba(42, 90, 140, .12)
 }
 
@@ -2038,7 +2341,7 @@ footer {
 
 .dashboard-overview .stat.active-kpi {
   border-color: var(--navy);
-  background: var(--navy);
+  background: linear-gradient(135deg, var(--navy) 0%, #2a5a8c 100%);
   color: #fff
 }
 
@@ -2053,7 +2356,7 @@ footer {
 
 .dashboard-overview .stat.active-kpi:hover {
   border-color: var(--navy-dark);
-  background: var(--navy-dark)
+  background: linear-gradient(135deg, var(--navy-dark) 0%, #244b83 100%)
 }
 
 @media (max-width:420px) {

@@ -29,9 +29,9 @@ class ConcernController extends Controller
         $stats = [
             'total'        => (clone $mine)->count(),
             'under_review' => (clone $mine)->whereNull('reviewed_at')->whereNull('resolved_at')->count(),
-            'reviewed'     => (clone $mine)->whereNotNull('reviewed_at')->whereNull('resolved_at')->count(),
             'resolved'     => (clone $mine)->whereNotNull('resolved_at')->count(),
         ];
+        $ordinanceCount = Ordinance::published()->count();
 
         // Search and filters from the page address (?q=...&category=...&status=...&barangay=...)
         $filters  = $request->only(['q', 'category', 'status', 'barangay']);
@@ -39,7 +39,7 @@ class ConcernController extends Controller
 
         $recent = (clone $mine)->filter($filters)->latest('submitted_at')->paginate(10)->withQueryString();
 
-        return view('concerns.dashboard', compact('stats', 'recent', 'filters', 'filtered'));
+        return view('concerns.dashboard', compact('stats', 'ordinanceCount', 'recent', 'filters', 'filtered'));
     }
 
     /** Step 1: the form (restored from the draft when coming back from the review page). */
@@ -289,17 +289,21 @@ class ConcernController extends Controller
 
     public function ordinances(Request $request)
     {
-        $query = Ordinance::where('status', '!=', 'Draft');
+        $query = Ordinance::visibleToCitizens();
         $q = trim((string) $request->query('q', ''));
         $category = $request->query('category');
+        $status = $request->query('status');
+        $status = is_scalar($status) && in_array((string) $status, Ordinance::CITIZEN_STATUSES, true)
+            ? (string) $status
+            : '';
         $fiscalYear = $request->query('fiscal_year');
         $fiscalYear = is_scalar($fiscalYear) ? (string) $fiscalYear : '';
         $publisher = $request->query('published_by');
         $publisher = is_scalar($publisher) ? (string) $publisher : '';
         $fiscalYears = (clone $query)->whereNotNull('enacted_on')->orderByDesc('enacted_on')->pluck('enacted_on')
             ->map(fn ($date) => (int) substr((string) $date, 0, 4))->unique()->values();
-        $sbMembers = User::where('role', 'sb_member')->where('is_active', true)->orderBy('name')->pluck('name');
-        $publishers = $sbMembers->merge((clone $query)->whereNotNull('published_by')->distinct()->pluck('published_by'))
+        $sbMembers = User::withTrashed()->where('role', 'sb_member')->orderBy('name')->pluck('name');
+        $publishers = $sbMembers->merge((clone $query)->whereNotNull('published_by')->whereDoesntHave('authors')->distinct()->pluck('published_by'))
             ->filter()->unique()->sort()->values();
 
         if ($q !== '') {
@@ -312,23 +316,31 @@ class ConcernController extends Controller
             $query->whereYear('enacted_on', $fiscalYear);
         }
         if ($publisher !== '' && $publishers->contains($publisher)) {
-            $query->where('published_by', $publisher);
+            $query->where(function ($query) use ($publisher) {
+                $query->whereHas('authors', fn ($authors) => $authors->withTrashed()->where('users.name', $publisher))
+                    ->orWhere('published_by', $publisher);
+            });
         }
         if ($category && array_key_exists($category, config('concerns.categories'))) {
             $query->where('category', $category);
         }
-        $ordinances = $query->orderBy('number')->paginate(12)->withQueryString();
+        if ($status !== '') {
+            $query->where('status', $status);
+        }
+        $ordinances = $query->orderBy('number')->paginate(10)->withQueryString();
 
         return view('concerns.ordinances', [
             'ordinances' => $ordinances,
             'fiscalYears' => $fiscalYears,
             'publishers' => $publishers,
-            'filters' => ['q' => $q, 'fiscal_year' => $fiscalYear, 'published_by' => $publisher, 'category' => $category],
+            'filters' => ['q' => $q, 'fiscal_year' => $fiscalYear, 'published_by' => $publisher, 'category' => $category, 'status' => $status],
         ]);
     }
 
     public function ordinance(Ordinance $ordinance)
     {
+        abort_unless(in_array($ordinance->status, Ordinance::CITIZEN_STATUSES, true), 404);
+
         $fileAvailable = $ordinance->file_path && Storage::disk('local')->exists($ordinance->file_path);
 
         return view('concerns.ordinance', compact('ordinance', 'fileAvailable'));
@@ -336,6 +348,10 @@ class ConcernController extends Controller
 
     public function previewOrdinance(Ordinance $ordinance)
     {
+        if (auth()->user()?->role === 'citizen') {
+            abort_unless(in_array($ordinance->status, Ordinance::CITIZEN_STATUSES, true), 404);
+        }
+
         $fileAvailable = $ordinance->file_path && Storage::disk('local')->exists($ordinance->file_path);
         $name = $fileAvailable
             ? basename($ordinance->file_name ?: $ordinance->file_path)
@@ -361,6 +377,8 @@ class ConcernController extends Controller
 
     public function downloadOrdinance(Ordinance $ordinance)
     {
+        abort_unless(in_array($ordinance->status, Ordinance::CITIZEN_STATUSES, true), 404);
+
         if ($ordinance->file_path && Storage::disk('local')->exists($ordinance->file_path)) {
             $name = $ordinance->file_name ?: basename($ordinance->file_path);
             $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));

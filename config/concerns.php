@@ -120,11 +120,12 @@ return [
         'other'      => ['label' => 'Others', 'cls' => 'other', 'kw' => [], 'selectable' => false],
         'road'       => ['label' => 'Road or Street Damage', 'cls' => 'road', 'kw' => ['pothole', 'road', 'street'], 'selectable' => false],
     ],
+    'environment_category_keys' => ['litter', 'dumping', 'collection', 'flood', 'health', 'fire', 'other', 'road'],
     'primary_reviewers' => [
         'categories' => ['litter', 'dumping', 'collection', 'flood', 'health', 'fire'],
         'names' => [
             'Municipal Environment and Natural Resources Office (MENRO)',
-            'SB Committee on Environment (Chair: Hon. Raja G. Barber)',
+            'Committee on Environmental Protection, Natural Resources, and Solid Waste Management',
         ],
     ],
 ];

@@ -98,19 +98,35 @@ class ConcernController extends Controller
     /** Confirm or reject the selected ordinance match. Staff can change their mind later. */
     public function decide(Request $request, Concern $concern)
     {
+        $this->authorizeConcernMutation($request, $concern, true);
+
         if ($concern->decision === 'confirmed') {
             return back()->withErrors(['decision' => 'This match was already confirmed and cannot be confirmed twice.']);
         }
+        $rejectionRules = [
+            Rule::requiredIf($request->input('action') === 'reject'),
+            'nullable',
+            'string',
+            'max:1000',
+        ];
+        if ($request->input('action') === 'reject') {
+            $rejectionRules[] = $this->moreThanTwentyWords();
+        }
+
         $data = $request->validate([
             'action'       => ['required', Rule::in(['confirm', 'reject'])],
             'ordinance_id' => ['required', 'exists:ordinances,id'],
             'note'         => ['required_if:action,confirm', 'nullable', 'string', 'max:500'],
-            'rejection_reason' => [Rule::requiredIf($request->input('action') === 'reject'), 'nullable', 'string', 'min:10', 'max:1000'],
-        ], ['note.required_if' => 'Please add a message before confirming the match.']);
+            'rejection_reason' => $rejectionRules,
+        ], [
+            'note.required_if' => 'Please add a message before confirming the match.',
+            'rejection_reason.required' => 'Please explain why you are disapproving this concern.',
+        ]);
 
         $ordinance = Ordinance::findOrFail($data['ordinance_id']);
         $confirm   = $data['action'] === 'confirm';
         $note      = trim($data['note'] ?? '');
+        $environmentConcern = $concern->isEnvironmentRelated();
 
         $concern->forceFill([
             'decision'             => $confirm ? 'confirmed' : 'rejected',
@@ -121,27 +137,45 @@ class ConcernController extends Controller
             'match_confirmed_at'   => $confirm ? now() : null,
         ])->save();
 
-        $concern->log(($confirm ? 'Match confirmed: ' : 'Match rejected: ').$ordinance->title.'.'.($note !== '' ? ' Note: '.$note : ''));
-        AuditLogger::activity($confirm ? 'Match confirmed' : 'Match rejected', $concern->reference.' · '.$ordinance->title);
+        $concern->log(($confirm
+            ? ($environmentConcern ? 'Concern approved: ' : 'Match confirmed: ')
+            : ($environmentConcern ? 'Concern disapproved: ' : 'Match rejected: ')
+        ).$ordinance->title.'.'.($note !== '' ? ' Note: '.$note : ''));
+        AuditLogger::activity(
+            $confirm
+                ? ($environmentConcern ? 'Environment concern approved' : 'Match confirmed')
+                : ($environmentConcern ? 'Environment concern disapproved' : 'Match rejected'),
+            $concern->reference.' · '.$ordinance->title
+        );
         Notification::create([
             'user_id' => $concern->user_id,
-            'title' => $confirm ? 'Concern reviewed' : 'Concern rejected',
+            'title' => $confirm
+                ? ($environmentConcern ? 'Concern approved' : 'Concern reviewed')
+                : ($environmentConcern ? 'Concern disapproved' : 'Concern rejected'),
             'message' => $confirm
-                ? 'Municipal staff reviewed concern '.$concern->reference.'.'
-                : 'Concern '.$concern->reference.' was rejected. Reason: '.($concern->rejection_reason ?: 'Not provided'),
+                ? ($environmentConcern
+                    ? 'Concern '.$concern->reference.' was approved.'
+                    : 'Municipal staff reviewed concern '.$concern->reference.'.')
+                : 'Concern '.$concern->reference.($environmentConcern ? ' was disapproved. Reason: ' : ' was rejected. Reason: ').($concern->rejection_reason ?: 'Not provided'),
             'type' => 'concern',
             'link' => route('concerns.status', ['ref' => $concern->reference]),
         ]);
 
         if ($confirm) {
-            return redirect()->route('staff.dashboard')->with('status', 'Match confirmed on '.now()->format('j M Y, h:i A').' by '.$request->user()->username.'.');
+            $message = $environmentConcern ? 'Concern approved.' : 'Match confirmed.';
+
+            return redirect()->route('staff.dashboard')->with('status', $message.' Reviewed by '.$request->user()->username.'.');
         }
-        return back()->with('status', 'Match rejected. A reason was saved and shown to the citizen.');
+        return back()->with('status', $environmentConcern
+            ? 'Concern disapproved. The reason was saved and sent to the citizen.'
+            : 'Match rejected. A reason was saved and shown to the citizen.');
     }
 
     /** Send the concern to another office, with a reason (shown in the activity log). */
     public function reassign(Request $request, Concern $concern)
     {
+        $this->authorizeConcernMutation($request, $concern);
+
         $data = $request->validate([
             'assigned_to' => ['required', Rule::in($this->offices($concern))],
             'reason'      => ['required', 'string', 'min:5', 'max:500'],
@@ -157,6 +191,8 @@ class ConcernController extends Controller
     /** No-match page: link an ordinance by hand. */
     public function link(Request $request, Concern $concern)
     {
+        $this->authorizeConcernMutation($request, $concern, true);
+
         $data = $request->validate([
             'ordinance_id' => ['required', 'exists:ordinances,id'],
             'reason'       => ['nullable', 'string', 'max:500'],
@@ -173,24 +209,62 @@ class ConcernController extends Controller
         ])->save();
 
         $concern->log('Manually linked to '.$ordinance->title.'.'.($reason !== '' ? ' Reason: '.$reason : ''));
-        AuditLogger::activity('Ordinance linked manually', $concern->reference.' · '.$ordinance->title);
+        $environmentConcern = $concern->isEnvironmentRelated();
+        AuditLogger::activity(
+            $environmentConcern ? 'Environment concern approved' : 'Ordinance linked manually',
+            $concern->reference.' · '.$ordinance->title
+        );
+        if ($environmentConcern) {
+            Notification::create([
+                'user_id' => $concern->user_id,
+                'title' => 'Concern approved',
+                'message' => 'Concern '.$concern->reference.' was approved.',
+                'type' => 'concern',
+                'link' => route('concerns.status', ['ref' => $concern->reference]),
+            ]);
+        }
 
-        return back()->with('status', 'Ordinance linked.');
+        return back()->with('status', $environmentConcern ? 'Concern approved.' : 'Ordinance linked.');
     }
 
     /** No-match page: mark the concern as unmatched (it counts as reviewed). */
     public function unmatched(Request $request, Concern $concern)
     {
-        $concern->forceFill(['decision' => 'unmatched', 'reviewed_at' => now(), 'reviewed_by' => $request->user()->id])->save();
+        $this->authorizeConcernMutation($request, $concern, true);
+        $environmentConcern = $concern->isEnvironmentRelated();
+        $data = $request->validate([
+            'rejection_reason' => ['required', 'string', 'max:1000', $this->moreThanTwentyWords()],
+        ], [
+            'rejection_reason.required' => 'Please explain why you are disapproving this concern.',
+        ]);
+        $reason = trim($data['rejection_reason'] ?? '');
 
-        $concern->log('Marked as unmatched');
+        $concern->forceFill([
+            'decision' => 'unmatched',
+            'reviewed_at' => now(),
+            'reviewed_by' => $request->user()->id,
+            'rejection_reason' => $reason !== '' ? $reason : null,
+        ])->save();
+
+        $concern->log('Marked as unmatched'.($reason !== '' ? '. Reason: '.$reason : ''));
         AuditLogger::activity('Concern marked unmatched', $concern->reference);
+        Notification::create([
+            'user_id' => $concern->user_id,
+            'title' => 'Concern disapproved',
+            'message' => 'Concern '.$concern->reference.' was disapproved. Reason: '.$reason,
+            'type' => 'concern',
+            'link' => route('concerns.status', ['ref' => $concern->reference]),
+        ]);
 
-        return back()->with('status', "Marked as unmatched. The citizen's tracker now shows Reviewed.");
+        return back()->with('status', $environmentConcern
+            ? 'Concern disapproved. The reason was sent to the citizen.'
+            : "Marked as unmatched. The citizen's tracker now shows Reviewed.");
     }
 
-    public function snooze(Concern $concern)
+    public function snooze(Request $request, Concern $concern)
     {
+        $this->authorizeConcernMutation($request, $concern);
+
         $concern->forceFill(['reminder_snoozed_at' => now()->addDay()])->save();
         $concern->log('Review reminder snoozed for one day', auth()->user());
 
@@ -198,8 +272,10 @@ class ConcernController extends Controller
     }
 
     /** No-match page: flag the concern as a possible new ordinance for the Sangguniang Bayan. */
-    public function suggestNew(Concern $concern)
+    public function suggestNew(Request $request, Concern $concern)
     {
+        $this->authorizeConcernMutation($request, $concern);
+
         $concern->forceFill(['suggest_new' => true])->save();
 
         $concern->log('Flagged as a suggestion for a new ordinance');
@@ -221,5 +297,30 @@ class ConcernController extends Controller
         }
 
         return $offices->push('Barangay Captain of '.$concern->barangay)->unique()->values()->all();
+    }
+
+    private function authorizeConcernMutation(Request $request, Concern $concern, bool $decisionAction = false): void
+    {
+        if (! $concern->isEnvironmentRelated()) {
+            return;
+        }
+
+        if (! $decisionAction) {
+            abort(403, 'Environment concerns may only be approved or disapproved by assigned Environment Committee members.');
+        }
+
+        if (! $request->user()->isEnvironmentCommitteeMember()) {
+            abort(403, 'Only SB members assigned to the Environment Committee may approve or disapprove Environment concerns.');
+        }
+    }
+
+    private function moreThanTwentyWords(): \Closure
+    {
+        return function ($attribute, $value, $fail) {
+            $wordCount = preg_match_all('/[\p{L}\p{N}]+(?:[\'’][\p{L}\p{N}]+)*/u', trim((string) $value));
+            if ($wordCount === false || $wordCount <= 20) {
+                $fail('Please provide a reason with more than 20 words.');
+            }
+        };
     }
 }

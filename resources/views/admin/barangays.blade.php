@@ -1,6 +1,6 @@
 @extends('layouts.admin')
-@section('title','Barangays')
-@section('heading','Barangays')
+@section('title','Barangay')
+@section('heading','Barangay')
 @section('lead','Maintain citizen and staff barangay records.')
 @section('content')
 <form class="card barangay-filters" method="GET">

@@ -11,8 +11,11 @@
     $hits = $selected['hits'];            // keywords found in the concern
     $decided = in_array($concern->decision, ['confirmed', 'rejected'], true);
     $primaryReviewers = $concern->primaryReviewers();
+    $isEnvironmentConcern = $concern->isEnvironmentRelated();
+    $isEnvironmentCommitteeMember = auth()->user()->isEnvironmentCommitteeMember();
+    $canDecide = ! $isEnvironmentConcern || $isEnvironmentCommitteeMember;
 @endphp
-<a class="back" href="{{ route('staff.concerns.index') }}">← All concerns</a>
+<x-back-link :href="route('staff.concerns.index')" label="Back to all concerns" />
 
 <div class="concern-detail">
 <section class="card mb concern-detail-summary">
@@ -28,6 +31,15 @@
       <div class="concern-primary-reviewers">
         <div class="eyebrow">Primary reviewers</div>
         <div class="chips">@foreach($primaryReviewers as $reviewer)<span class="chip">{{ $reviewer }}</span>@endforeach</div>
+      </div>
+    @endif
+    @if($isEnvironmentConcern)
+      <div class="callout {{ $canDecide ? 'green' : 'amber' }} mt">
+        @if($canDecide)
+          You are assigned to the Environment Committee. You may approve or disapprove this concern; other concern actions are not available.
+        @else
+          View only: only SB members assigned to the Environment Committee may approve or disapprove Environment-sector concerns.
+        @endif
       </div>
     @endif
 </section>
@@ -79,22 +91,26 @@
     </section>
 
     <section class="card">
-      <h2>Staff decision</h2>
+      <h2>{{ $isEnvironmentConcern ? 'Concern decision' : 'Staff decision' }}</h2>
       @if($decided)
-        <div class="callout {{ $concern->decision === 'confirmed' ? 'green' : 'amber' }} mt"><b>{{ $concern->decision === 'confirmed' ? 'Match confirmed' : 'Match rejected' }}</b>
-          {{ $concern->matchedOrdinance ? $concern->matchedOrdinance->title.' • ' : '' }}{{ $concern->reviewed_at->format('j M Y, h:i A') }}. You can still change the decision below.</div>
+        <div class="callout {{ $concern->decision === 'confirmed' ? 'green' : 'amber' }} mt"><b>{{ $isEnvironmentConcern ? ($concern->decision === 'confirmed' ? 'Concern approved' : 'Concern disapproved') : ($concern->decision === 'confirmed' ? 'Match confirmed' : 'Match rejected') }}</b>
+          {{ $concern->matchedOrdinance ? $concern->matchedOrdinance->title.' • ' : '' }}{{ $concern->reviewed_at->format('j M Y, h:i A') }}{{ $canDecide && $concern->decision !== 'confirmed' ? '. You can still change the decision below.' : '.' }}</div>
       @endif
-      <form method="POST" action="{{ route('staff.concerns.decide', $concern) }}">
-        @csrf
-        <input type="hidden" name="ordinance_id" value="{{ $sel->ordinance_id }}">
-        <label for="note">Message *</label>
-        <textarea id="note" name="note" maxlength="500" required placeholder="Add a message for the activity log">{{ old('note') }}</textarea>
-        <div class="row mt">
-          <button class="btn primary" type="submit" name="action" value="confirm" {{ $concern->decision==='confirmed'?'disabled':'' }}>{{ $concern->decision==='confirmed' ? 'Match confirmed on '.($concern->match_confirmed_at?->format('j M Y') ?: 'a previous date') : 'Confirm match' }}</button>
-          <button class="btn danger" type="button" data-open="rejectMatch" {{ $concern->decision==='confirmed'?'disabled':'' }}>Reject</button>
-          <button class="btn outline" type="button" data-open="reassign">Reassign</button>
-        </div>
-      </form>
+      @if($canDecide)
+        <form method="POST" action="{{ route('staff.concerns.decide', $concern) }}">
+          @csrf
+          <input type="hidden" name="ordinance_id" value="{{ $sel->ordinance_id }}">
+          <label for="note">Message *</label>
+          <textarea id="note" name="note" maxlength="500" required placeholder="Add a message for the activity log">{{ old('note') }}</textarea>
+          <div class="row mt">
+            <button class="btn primary" type="submit" name="action" value="confirm" {{ $concern->decision==='confirmed'?'disabled':'' }}>{{ $concern->decision==='confirmed' ? ($isEnvironmentConcern ? 'Concern approved' : 'Match confirmed').' on '.($concern->match_confirmed_at?->format('j M Y') ?: 'a previous date') : ($isEnvironmentConcern ? 'Approve concern' : 'Confirm match') }}</button>
+            <button class="btn danger" type="button" data-open="rejectMatch" {{ $concern->decision==='confirmed'?'disabled':'' }}>{{ $isEnvironmentConcern ? 'Disapprove concern' : 'Reject' }}</button>
+            @unless($isEnvironmentConcern)<button class="btn outline" type="button" data-open="reassign">Reassign</button>@endunless
+          </div>
+        </form>
+      @else
+        <p class="muted mt">This concern can be viewed but not edited from your account.</p>
+      @endif
     </section>
   </div>
 </div>
@@ -104,20 +120,23 @@
 @endsection
 
 @push('modals')
-<div class="modal-back" id="rejectMatch" role="dialog" aria-modal="true" aria-labelledby="rejectTitle">
-  <form class="modal" method="POST" action="{{ route('staff.concerns.decide',$concern) }}">
-    @csrf
-    <input type="hidden" name="action" value="reject">
-    <input type="hidden" name="ordinance_id" value="{{ $sel->ordinance_id }}">
-    <div class="modal-head"><h2 id="rejectTitle">Reject match</h2><button type="button" data-close aria-label="Close">×</button></div>
-    <label for="rejectionReason">Reason for rejection *</label>
-    <textarea id="rejectionReason" name="rejection_reason" minlength="10" maxlength="1000" required placeholder="Required: explain why this ordinance does not fit.">{{ old('rejection_reason') }}</textarea>
-    <div class="hint"><span id="rejectionCount">0</span>/1000 characters</div>
-    @error('rejection_reason')<div class="error show">{{ $message }}</div>@enderror
-    <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn danger">Reject match</button></div>
-  </form>
-</div>
+@if($canDecide)
+  <div class="modal-back {{ $errors->has('rejection_reason') ? 'open' : '' }}" id="rejectMatch" role="dialog" aria-modal="true" aria-labelledby="rejectTitle">
+    <form class="modal" method="POST" action="{{ route('staff.concerns.decide',$concern) }}">
+      @csrf
+      <input type="hidden" name="action" value="reject">
+      <input type="hidden" name="ordinance_id" value="{{ $sel->ordinance_id }}">
+      <div class="modal-head"><h2 id="rejectTitle">{{ $isEnvironmentConcern ? 'Disapprove concern' : 'Reject match' }}</h2><button type="button" data-close aria-label="Close">×</button></div>
+      <label for="rejectionReason">{{ $isEnvironmentConcern ? 'Reason for disapproval' : 'Reason for rejection' }} *</label>
+      <textarea id="rejectionReason" name="rejection_reason" data-min-words="21" maxlength="1000" required placeholder="{{ $isEnvironmentConcern ? 'Explain why this concern is being disapproved in at least 21 words.' : 'Explain why this ordinance does not fit in at least 21 words.' }}">{{ old('rejection_reason') }}</textarea>
+      <div class="hint"><span id="rejectionCount">0</span> words · more than 20 required</div>
+      @error('rejection_reason')<div class="error show">{{ $message }}</div>@enderror
+      <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn danger">{{ $isEnvironmentConcern ? 'Disapprove concern' : 'Reject match' }}</button></div>
+    </form>
+  </div>
+@endif
 {{-- Reassign pop-up --}}
+@unless($isEnvironmentConcern)
 <div class="modal-back {{ $errors->hasAny(['assigned_to', 'reason']) ? 'open' : '' }}" id="reassign" role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <form class="modal" method="POST" action="{{ route('staff.concerns.reassign', $concern) }}">
     @csrf
@@ -137,13 +156,19 @@
     </div>
   </form>
 </div>
+@endunless
 @endpush
 @push('scripts')
 <script>
 const rejectionReason=document.getElementById("rejectionReason");
 const rejectionCount=document.getElementById("rejectionCount");
 if(rejectionReason){
- const update=()=>rejectionCount.textContent=rejectionReason.value.length;
+ const countWords=value=>(value.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]).length;
+ const update=()=>{
+  const words=countWords(rejectionReason.value);
+  rejectionCount.textContent=words;
+  rejectionReason.setCustomValidity(words>20?"Please provide a reason with more than 20 words.":"");
+ };
  rejectionReason.addEventListener("input",update);update();
 }
 </script>

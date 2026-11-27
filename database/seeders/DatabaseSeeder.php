@@ -58,7 +58,7 @@ class DatabaseSeeder extends Seeder
 
         // SB members and citizens are created by registration or through the admin account form.
 
-        // A few demo ordinances so the matcher has something to suggest
+        // Remove obsolete placeholder ordinances.
         $this->call(DemoOrdinanceSeeder::class);
         $this->call(FolderOrdinanceSeeder::class);
 

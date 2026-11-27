@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** An account. Admins, SB members and citizens are all stored here, told apart by the role column. */
@@ -13,7 +14,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'first_name', 'last_name', 'username', 'employee_id',
         'email', 'mobile', 'password', 'must_change_password', 'is_victoria_masterlist', 'is_active', 'status',
-        'password_changed_at', 'verified_at', 'terms_accepted_at', 'last_login_at',
+        'password_changed_at', 'verified_at', 'terms_accepted_at', 'last_login_at', 'committees',
         'role',
     ];
 
@@ -31,6 +32,7 @@ class User extends Authenticatable
             'terms_accepted_at'    => 'datetime',
             'last_login_at'        => 'datetime',
             'verification_sent_at' => 'datetime',
+            'committees'            => 'array',
         ];
     }
 
@@ -42,6 +44,15 @@ class User extends Authenticatable
     public function isSbMember(): bool
     {
         return $this->role === 'sb_member';
+    }
+
+    public function isEnvironmentCommitteeMember(): bool
+    {
+        $environmentCommittee = (string) config('admin.environment_decision_committee', '');
+
+        return $this->isSbMember()
+            && $environmentCommittee !== ''
+            && ($this->committees[0] ?? null) === $environmentCommittee;
     }
 
     public function homeRoute(): string
@@ -62,6 +73,11 @@ class User extends Authenticatable
     public function notifications()
     {
         return $this->hasMany(Notification::class);
+    }
+
+    public function authoredOrdinances(): BelongsToMany
+    {
+        return $this->belongsToMany(Ordinance::class, 'ordinance_authors')->withTimestamps();
     }
 
     public function allows(string $permission): bool

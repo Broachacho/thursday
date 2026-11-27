@@ -3,6 +3,7 @@
 
 @section('content')
 @php $cats = config('concerns.categories'); $keys = $draft['categories'] ?: ['other']; @endphp
+<x-back-link :href="route('concerns.create')" label="Back to edit" />
 <h1>Review your concern</h1>
 <p class="lead">Please check the details below. You can still make changes before sending your report.</p>
 
@@ -52,7 +53,6 @@
       <label class="check"><input type="checkbox" id="agree" name="agree" value="1"> <span>I have checked these details and understand they will be shared with authorized municipal staff.</span></label>
       @error('agree')<div class="error show">{{ $message }}</div>@enderror
       <button class="btn primary block" id="submit" type="submit" disabled>Submit concern</button>
-      <a class="btn block" href="{{ route('concerns.create') }}" style="margin-top:10px">Back to edit</a>
     </form>
     <p class="fine">Only include the information needed to understand your concern. Do not submit passwords, identity numbers or private medical records.</p>
   </aside>

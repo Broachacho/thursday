@@ -1,63 +1,157 @@
-{{-- One ordinance: its PDF preview, record details, keywords and matching concerns. --}}
+{{-- SB ordinance record and editable metadata. --}}
 @extends('layouts.staff')
 @section('title', 'Ordinance Detail')
 @section('crumb', 'Ordinance detail')
 
 @section('content')
-@php $cats = config('concerns.categories'); @endphp
-<a class="back" href="{{ route('staff.ordinances.index') }}">← All ordinances</a>
-<div class="page-head">
-  <div><div class="eyebrow">{{ $ordinance->number }}</div><h1>{{ $ordinance->title }}</h1></div>
-  <div class="row gap"><span class="badge {{ $ordinance->statusClass() }}">{{ $ordinance->status }}</span></div>
-</div>
-@if(str_starts_with($ordinance->number, 'Demo Ordinance'))
-  <div class="callout amber mb"><b>Demo data</b>This text is sample content for testing, not an official municipal record.</div>
-@endif
+@php
+    $cats = config('concerns.categories');
+    $editing = $errors->any() || request()->boolean('edit');
+    $publisherError = $errors->first('published_by') ?: $errors->first('published_by.*');
+    $selectedAuthorIds = collect(old('published_by', array_map('strval', $authorIds)))->map(fn ($id) => (string) $id)->all();
+    $selectedCategory = old('category', $ordinance->category);
+    $selectedStatus = old('status', $ordinance->status);
+    $sections = $ordinance->sections ?? [];
+    $summary = trim((string) $ordinance->summary);
+    if ($summary === '') {
+        $summary = trim((string) data_get($sections, '0.text', ''));
+    }
+    if ($summary === '') {
+        $summary = 'No summary has been added for this ordinance.';
+    }
+@endphp
+<x-back-link :href="route('staff.ordinances.index')" label="Back to ordinances" />
 
-<div class="ordinance-show-grid">
-  <div class="stack">
-    <section class="card">
-      <h2>Record details</h2>
-      <div class="mt">
-        <div class="kv"><span>Number</span><b>{{ $ordinance->number }}</b></div>
-        <div class="kv"><span>Date enacted</span><b>{{ $ordinance->enacted_on ? $ordinance->enacted_on->format('j M Y') : 'Not yet enacted' }}</b></div>
-        <div class="kv"><span>Fiscal year</span><b>{{ $ordinance->enacted_on?->format('Y') ?? 'Not recorded' }}</b></div>
-        <div class="kv"><span>Published by</span><b>{{ $ordinance->published_by ?: 'Not recorded' }}</b></div>
-        <div class="kv"><span>Status</span><b>{{ $ordinance->status }}</b></div>
-        <div class="kv"><span>Category</span><b>{{ $cats[$ordinance->category]['label'] ?? $ordinance->category }}</b></div>
-      </div>
+<article class="ordinance-document staff-ordinance-document">
+  <header class="ordinance-record-head">
+    <h1>{{ $ordinance->number }}</h1>
+    <div class="ordinance-record-meta">
+      <span>Date enacted</span>
+      <strong>{{ $ordinance->enacted_on?->format('j F Y') ?? 'Not recorded' }}</strong>
+    </div>
+    <button class="btn primary" type="button" id="editOrdinanceBtn" aria-expanded="{{ $editing ? 'true' : 'false' }}" aria-controls="ordinanceEditPanel">{{ $editing ? 'Editing record' : 'Edit ordinance' }}</button>
+  </header>
+
+  @if(str_starts_with($ordinance->number, 'Demo Ordinance'))
+    <div class="callout amber staff-ordinance-demo"><b>Demo data</b>This record is sample content, not an official municipal record.</div>
+  @endif
+
+  <div class="ordinance-overview">
+    <section class="ordinance-primary-details">
+      <div class="ordinance-detail-label">Ordinance title</div>
+      <h2>{{ $ordinance->title }}</h2>
+      <dl class="ordinance-meta-list">
+        <div><dt>Category</dt><dd><span class="chip {{ $cats[$ordinance->category]['cls'] ?? 'other' }}">{{ $cats[$ordinance->category]['label'] ?? $ordinance->category }}</span></dd></div>
+        <div><dt>Status</dt><dd><span class="badge {{ $ordinance->statusClass() }}">{{ $ordinance->status }}</span></dd></div>
+        <div><dt>Fiscal year</dt><dd>{{ $ordinance->enacted_on?->format('Y') ?? 'Not recorded' }}</dd></div>
+        <div><dt>Published by</dt><dd>{{ $ordinance->published_by ?: 'Not recorded' }}</dd></div>
+      </dl>
     </section>
 
-    <section class="card">
-      <h2>Linked keywords</h2>
-      <div class="chips mt">@foreach($ordinance->keywords as $k)<span class="chip">{{ $k }}</span>@endforeach</div>
+    <section class="ordinance-summary">
+      <div class="ordinance-detail-label">Summary</div>
+      <p>{{ \Illuminate\Support\Str::limit($summary, 380) }}</p>
+      <a class="ordinance-download" href="{{ route('ordinances.preview', $ordinance) }}" target="_blank" rel="noopener">
+        <span aria-hidden="true">↓</span> Open PDF
+      </a>
     </section>
-
-    <section class="card">
-      <h2>Concerns that match</h2>
-      <p class="muted small">{{ $linkedCount }} {{ \Illuminate\Support\Str::plural('concern', $linkedCount) }} matched to this ordinance.</p>
-      @foreach($linked as $c)
-        <div class="kv"><a href="{{ route('staff.concerns.show', $c->reference) }}">{{ $c->reference }}</a><span>{{ $c->barangay }}</span></div>
-      @endforeach
-    </section>
-
-    <details class="card ordinance-review-log">
-      <summary>Review log</summary>
-      <ul class="timeline mt">
-        @if($ordinance->enacted_on)<li><b>Enacted</b><span>{{ $ordinance->enacted_on->format('j M Y') }}</span></li>@endif
-        <li><b>Added to the ordinance register</b><span>{{ $ordinance->created_at->format('j M Y') }}</span></li>
-      </ul>
-    </details>
   </div>
 
-  <section class="card ordinance-pdf-card">
-    <div class="ordinance-pdf-heading">
-      <h2>{{ $fileAvailable ? 'Uploaded ordinance PDF' : 'Ordinance preview' }}</h2>
-      <a class="btn small-btn" href="{{ route('ordinances.preview', $ordinance) }}" target="_blank" rel="noopener">Open PDF</a>
+  <section class="staff-ordinance-edit-panel" id="ordinanceEditPanel" @unless($editing) hidden @endunless aria-labelledby="editOrdinanceTitle">
+    <div class="staff-ordinance-edit-heading">
+      <h2 id="editOrdinanceTitle">Edit ordinance record</h2>
     </div>
-    @unless($fileAvailable)
-      <p class="muted small">No PDF is attached. This preview is generated from the saved ordinance text.</p>
-    @endunless
+    <form class="ordinance-edit-form ordinance-form-grid" id="ordinanceEditForm" method="POST" action="{{ route('staff.ordinances.update', $ordinance) }}" enctype="multipart/form-data">
+      @csrf
+      @method('PUT')
+
+      <div class="ordinance-form-field">
+        <label for="eNo">Ordinance number *</label>
+        <input type="text" id="eNo" name="number" value="{{ old('number', $ordinance->number) }}" maxlength="40" class="{{ $errors->has('number') ? 'invalid' : '' }}" @if($errors->has('number')) aria-invalid="true" aria-describedby="eNoError" @endif>
+        @error('number')<div class="error show" id="eNoError" role="alert">{{ $message }}</div>@enderror
+      </div>
+      <div class="ordinance-form-field">
+        <label for="eEnacted">Date enacted</label>
+        <input type="date" id="eEnacted" name="enacted_on" value="{{ old('enacted_on', $ordinance->enacted_on?->format('Y-m-d')) }}" class="{{ $errors->has('enacted_on') ? 'invalid' : '' }}" @if($errors->has('enacted_on')) aria-invalid="true" aria-describedby="eEnactedError" @endif>
+        @error('enacted_on')<div class="error show" id="eEnactedError" role="alert">{{ $message }}</div>@enderror
+      </div>
+
+      <div class="ordinance-form-field ordinance-form-span-two">
+        <label for="eTitle">Title *</label>
+        <textarea id="eTitle" name="title" rows="3" maxlength="255" class="ordinance-title-input {{ $errors->has('title') ? 'invalid' : '' }}" placeholder="Enter the full ordinance title" @if($errors->has('title')) aria-invalid="true" aria-describedby="eTitleError" @endif>{{ old('title', $ordinance->title) }}</textarea>
+        @error('title')<div class="error show" id="eTitleError" role="alert">{{ $message }}</div>@enderror
+      </div>
+
+      <div class="ordinance-form-field ordinance-form-span-two">
+        <fieldset id="ePublisher" class="ordinance-author-picker {{ $publisherError ? 'invalid' : '' }}" aria-describedby="ePublisherHint{{ $publisherError ? ' ePublisherError' : '' }}">
+          <legend>Authors / published by</legend>
+          @foreach($sbMembers as $member)
+            <label class="ordinance-author-option" for="ePublisher-{{ $member->id }}">
+              <input id="ePublisher-{{ $member->id }}" type="checkbox" name="published_by[]" value="{{ $member->id }}" @checked(in_array((string) $member->id, $selectedAuthorIds, true))>
+              <span>{{ $member->name }}@if($member->trashed())<small>Deleted account</small>@elseif(! $member->is_active)<small>{{ ucfirst($member->status ?: 'inactive') }}</small>@endif</span>
+            </label>
+          @endforeach
+        </fieldset>
+        <p class="hint" id="ePublisherHint">Check every SB member account who authored this ordinance.</p>
+        @if($publisherError)<div class="error show" id="ePublisherError" role="alert">{{ $publisherError }}</div>@endif
+      </div>
+
+      <div class="ordinance-form-field">
+        <label for="eCat">Category *</label>
+        <select id="eCat" name="category" class="{{ $errors->has('category') ? 'invalid' : '' }}" @if($errors->has('category')) aria-invalid="true" aria-describedby="eCatError" @endif>
+          @foreach($cats as $k => $c)
+            @if(($c['selectable'] ?? true) || $k === $ordinance->category)
+              <option value="{{ $k }}" @selected($selectedCategory === $k)>{{ $c['label'] }}</option>
+            @endif
+          @endforeach
+        </select>
+        @error('category')<div class="error show" id="eCatError" role="alert">{{ $message }}</div>@enderror
+      </div>
+      <div class="ordinance-form-field">
+        <label for="eStatus">Status *</label>
+        <select id="eStatus" name="status" class="{{ $errors->has('status') ? 'invalid' : '' }}" @if($errors->has('status')) aria-invalid="true" aria-describedby="eStatusError" @endif>
+          @foreach(\App\Models\Ordinance::STATUSES as $s)
+            <option value="{{ $s }}" @selected($selectedStatus === $s)>{{ $s }}</option>
+          @endforeach
+        </select>
+        @error('status')<div class="error show" id="eStatusError" role="alert">{{ $message }}</div>@enderror
+      </div>
+
+      <div class="ordinance-form-field">
+        <label for="eKw">Keywords</label>
+        <input type="text" id="eKw" name="keywords" value="{{ old('keywords', implode(', ', $ordinance->keywords ?? [])) }}" maxlength="500" placeholder="Separate with commas, e.g. drainage, flood, canal" class="{{ $errors->has('keywords') ? 'invalid' : '' }}" @if($errors->has('keywords')) aria-invalid="true" aria-describedby="eKwError" @endif>
+        @error('keywords')<div class="error show" id="eKwError" role="alert">{{ $message }}</div>@enderror
+      </div>
+      <div class="ordinance-form-field">
+        <label for="eFile">Replace PDF (optional)</label>
+        <div class="ordinance-file-control" data-file-picker>
+          <div class="ordinance-file-row">
+            <input type="file" id="eFile" name="file" accept=".pdf,application/pdf" class="{{ $errors->has('file') ? 'invalid' : '' }}" @if($errors->has('file')) aria-invalid="true" aria-describedby="eFileError" @endif data-file-input>
+            <button class="btn small-btn ordinance-file-clear" type="button" data-file-clear hidden>Remove selected file</button>
+          </div>
+          <p class="hint ordinance-file-hint" data-file-status aria-live="polite">Choose a PDF to replace the current file.</p>
+          <p class="hint ordinance-file-hint" data-current-file>
+            @if($ordinance->file_name)Current file: {{ $ordinance->file_name }}. It stays attached unless you replace it.@else No PDF is currently attached.@endif
+          </p>
+        </div>
+        @error('file')<div class="error show" id="eFileError" role="alert">{{ $message }}</div>@enderror
+      </div>
+
+      <div class="modal-actions ordinance-form-span-two">
+        <button class="btn" type="button" id="cancelOrdinanceEdit">Cancel</button>
+        <button class="btn primary" type="submit">Save changes</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="ordinance-pdf-preview" aria-labelledby="ordinancePdfTitle">
+    <div class="ordinance-pdf-heading">
+      <h2 id="ordinancePdfTitle">Ordinance PDF</h2>
+      <a class="btn primary" href="{{ route('ordinances.preview', $ordinance) }}" target="_blank" rel="noopener">Open PDF</a>
+      @unless($fileAvailable)
+        <span class="ordinance-preview-note">Preview generated from the saved ordinance text.</span>
+      @endunless
+    </div>
     <iframe
       class="ordinance-pdf-frame"
       src="{{ route('ordinances.preview', $ordinance) }}#toolbar=0&navpanes=0&view=FitH"
@@ -65,5 +159,31 @@
       loading="lazy"
     ></iframe>
   </section>
-</div>
+</article>
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+  const editPanel = document.getElementById('ordinanceEditPanel');
+  const editForm = document.getElementById('ordinanceEditForm');
+  const headerBtn = document.getElementById('editOrdinanceBtn');
+  const cancelBtn = document.getElementById('cancelOrdinanceEdit');
+  const titleInput = document.getElementById('eTitle');
+  if (!editPanel || !editForm || !headerBtn || !cancelBtn) return;
+
+  const setEditing = (open) => {
+    editPanel.hidden = !open;
+    headerBtn.textContent = open ? 'Editing record' : 'Edit ordinance';
+    headerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && titleInput) {
+      titleInput.focus();
+      titleInput.select();
+    }
+  };
+
+  headerBtn.addEventListener('click', () => setEditing(editPanel.hidden));
+  cancelBtn.addEventListener('click', () => setEditing(false));
+})();
+</script>
+@endpush

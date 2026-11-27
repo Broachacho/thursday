@@ -193,6 +193,14 @@ class Concern extends Model
         return $this->categories ?: ['other'];
     }
 
+    public function isEnvironmentRelated(): bool
+    {
+        return count(array_intersect(
+            $this->categoryKeys(),
+            config('concerns.environment_category_keys', array_keys(config('concerns.categories', [])))
+        )) > 0;
+    }
+
     /** The offices that should review this concern based on its environmental categories. */
     public function primaryReviewers(): array
     {

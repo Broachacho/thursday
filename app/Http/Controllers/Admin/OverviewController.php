@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\AppSetting;
 use App\Models\Barangay;
 use App\Models\Concern;
 use Illuminate\Http\Request;
@@ -58,6 +59,19 @@ class OverviewController extends Controller
             ? AuditLog::where('type', $tab)->latest()->latest('id')->limit(2)->get()
             : collect();
 
-        return view('admin.overview', compact('user', 'tab', 'activity'));
+        $recurringMinMonths = $user->isAdmin()
+            ? (int) AppSetting::valueFor('recurring_min_months', (string) config('staff.recurring_min_months', 2))
+            : null;
+        $recurringMinReportsPerMonth = $user->isAdmin()
+            ? (int) AppSetting::valueFor('recurring_min_reports_per_month', (string) config('staff.recurring_min_reports_per_month', 1))
+            : null;
+
+        return view('admin.overview', compact(
+            'user',
+            'tab',
+            'activity',
+            'recurringMinMonths',
+            'recurringMinReportsPerMonth'
+        ));
     }
 }

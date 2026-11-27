@@ -30,7 +30,7 @@ class OrdinanceMatcher
 
         $results = [];
 
-        foreach (Ordinance::where('status', '!=', 'Draft')->get() as $ordinance) {
+        foreach (Ordinance::published()->get() as $ordinance) {
             $r = self::score($categories, $text, $ordinance->category, $ordinance->keywords ?? [], $rules);
 
             if ($r['score'] < $rules['min_score']) continue;

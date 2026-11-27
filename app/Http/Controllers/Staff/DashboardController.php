@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Concern;
 use App\Models\IssueFlag;
 use App\Services\RecurringIssues;
+use App\Services\ReviewAttention;
 use Illuminate\Http\Request;
-use App\Models\Notification;
 use Illuminate\Http\JsonResponse;
 
 /** SB member home page: community overview with stats, map, chart and a table per barangay. */
@@ -46,7 +46,7 @@ class DashboardController extends Controller
     }
 
     /** Show the overview for the chosen barangay, category and period (3 or 6 months). */
-    public function index(Request $request, RecurringIssues $recurring)
+    public function index(Request $request, RecurringIssues $recurring, ReviewAttention $reviewAttention)
     {
         $preset = $request->query('period', 'month');
         $from = match ($preset) {
@@ -106,33 +106,7 @@ class DashboardController extends Controller
                        'total' => $rows->firstWhere('name', $name)['total'] ?? 0];
         }
 
-        $queue = Concern::whereNull('canonical_concern_id')
-            ->whereNull('reviewed_at')
-            ->where(function ($query) {
-                $query->whereNull('reminder_snoozed_at')->orWhere('reminder_snoozed_at', '<=', now());
-            })
-            ->get();
-        $attention = [
-            'due' => $queue->filter(fn ($c) => $c->submitted_at->diffInDays(now()) >= 5 && $c->submitted_at->diffInDays(now()) < 7)->count(),
-            'overdue' => $queue->filter(fn ($c) => $c->submitted_at->diffInDays(now()) >= 7 && $c->submitted_at->diffInDays(now()) < 30)->count(),
-            'critical' => $queue->filter(fn ($c) => $c->submitted_at->diffInDays(now()) >= 30)->count(),
-        ];
-        $gaps = collect(config('concerns.categories'))
-            ->map(function ($data, $category) use ($concerns) {
-                $count = $concerns->filter(fn ($c) => \in_array($category, $c->categoryKeys(), true) && ! $c->isMatched())->count();
-                return ['key' => $category, 'label' => $data['label'], 'count' => $count];
-            })->sortByDesc('count')->values();
-        $reminders = $queue->filter(fn ($c) => $c->submitted_at->diffInDays(now()) >= 5)->sortBy('submitted_at')->take(8);
-        foreach ($reminders as $concern) {
-            $age = $concern->submitted_at->diffInDays(now());
-            $level = $age >= 30 ? 'critical' : ($age >= 7 ? 'overdue' : 'due soon');
-            Notification::firstOrCreate([
-                'user_id' => $request->user()->id,
-                'title' => 'Concern review reminder',
-                'message' => $concern->reference.' is '.$level.' ('.$age.' days waiting).',
-                'type' => 'reminder',
-            ], ['link' => route('staff.concerns.show', $concern)]);
-        }
+        $reviewAttention->syncReminders($request->user());
 
         return view('staff.dashboard', [
             'months'    => $months,
@@ -149,9 +123,6 @@ class DashboardController extends Controller
             'chart'     => $chart,
             'labels'    => array_values($labels),
             'pins'      => $pins,
-            'attention' => $attention,
-            'gaps'      => $gaps,
-            'reminders' => $reminders,
         ]);
     }
 }
