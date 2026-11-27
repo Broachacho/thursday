@@ -24,10 +24,15 @@ Route::view('/privacy-policy', 'legal.privacy')->name('privacy.show');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1')->name('login.attempt');
+    Route::post('/login/citizen-otp', [AuthController::class, 'loginWithCitizenOtp'])
+        ->middleware('throttle:6,1')->name('login.citizen-otp');
 
     // Citizen accounts are provisioned from the Victoria masterlist by Municipal Hall.
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:6,1')->name('register.attempt');
+    Route::get('/activate-account', [RegisterController::class, 'showCitizenActivation'])->name('citizen.activate');
+    Route::post('/activate-account', [RegisterController::class, 'sendCitizenActivationCode'])
+        ->middleware('throttle:3,1')->name('citizen.activate.send');
 
     // Staff registration includes one-time email verification and admin approval.
     Route::get('/staff/register', [RegisterController::class, 'showStaff'])->name('staff.register');

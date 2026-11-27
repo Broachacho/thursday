@@ -6,13 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\AuditLog;
 use App\Services\AuditLogger;
-use App\Services\EmailOtpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Support\PasswordPolicy;
-use Illuminate\Validation\ValidationException;
 
 /** Admin page for checking and removing accounts. */
 class MemberController extends Controller
@@ -27,7 +25,7 @@ class MemberController extends Controller
         }, 'citizen-import-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function importCitizens(Request $request, EmailOtpService $emailOtpService)
+    public function importCitizens(Request $request)
     {
         $request->validate([
             'citizens_csv' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
@@ -163,8 +161,7 @@ class MemberController extends Controller
         }
 
         $addedToMasterlist = 0;
-        $createdAccounts = 0;
-        foreach ($prepared as $index => $citizen) {
+        foreach ($prepared as $citizen) {
             if ($citizen['existing_user_id'] !== null) {
                 $existingUser = User::query()
                     ->whereKey($citizen['existing_user_id'])
@@ -186,46 +183,25 @@ class MemberController extends Controller
                 continue;
             }
 
-            $temporaryCode = (string) random_int(100000, 999999);
             $user = new User([
                 'name' => $citizen['name'],
                 'username' => $citizen['username'],
                 'email' => $citizen['email'],
-                'password' => $temporaryCode,
+                'password' => Str::random(64),
                 'must_change_password' => true,
                 'is_victoria_masterlist' => true,
-                'is_active' => true,
-                'status' => 'active',
+                'is_active' => false,
+                'status' => 'pending',
                 'password_changed_at' => null,
-                'verified_at' => now(),
                 'role' => 'citizen',
             ]);
             $user->save();
 
-            try {
-                $emailOtpService->sendTemporaryPassword($citizen['email'], $citizen['name'], $temporaryCode);
-            } catch (ValidationException $exception) {
-                $user->delete();
-                $detail = collect($exception->errors())->flatten()->first();
-                $remaining = count($prepared) - $index - 1;
-                $message = "Import stopped after {$createdAccounts} new account(s): email delivery failed for CSV row {$citizen['line']}. This row was not added";
-                if ($remaining > 0) {
-                    $message .= " and {$remaining} remaining row(s) were not processed";
-                }
-                $message .= '.';
-                if ($detail) {
-                    $message .= ' '.$detail;
-                }
-
-                return back()->withErrors(['citizen_import' => $message]);
-            }
-
             AuditLogger::security('Citizen account imported', $citizen['username']);
             $addedToMasterlist++;
-            $createdAccounts++;
         }
 
-        return back()->with('status', count($prepared).' citizen row(s) processed; '.$addedToMasterlist.' citizen account(s) newly added to Victoria masterlist. Temporary sign-in codes were emailed only to newly created accounts.');
+        return back()->with('status', count($prepared).' citizen row(s) processed; '.$addedToMasterlist.' citizen account(s) newly added to Victoria masterlist. Newly created accounts must be activated by email before signing in.');
     }
 
     public function update(Request $request, User $member)
@@ -249,6 +225,9 @@ class MemberController extends Controller
     {
         if ($member->isAdmin() && $member->id === $request->user()->id) {
             return back()->withErrors(['members'=>'You cannot deactivate or reactivate your own administrator account.']);
+        }
+        if ($member->role === 'citizen' && $member->status === 'pending') {
+            return back()->withErrors(['members'=>'Citizen accounts must complete email activation before they can be toggled.']);
         }
         if (in_array($member->status, ['pending', 'declined'], true)) {
             return back()->withErrors(['members'=>'Pending or declined municipal staff accounts cannot be toggled.']);

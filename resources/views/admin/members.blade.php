@@ -4,9 +4,6 @@
 @section('lead','Create and manage citizen and Sangguniang Bayan accounts.')
 
 @section('content')
-@if(session('temporary_password'))
-<div class="notice-banner" role="status"><b>Temporary password: {{ session('temporary_password') }}</b><br>Shown once. Share it securely with the account holder.</div>
-@endif
 @if($errors->has('citizen_import'))
 <div class="flash err" role="alert">{{ $errors->first('citizen_import') }}</div>
 @endif
@@ -112,7 +109,7 @@
   <form method="POST" action="{{ route('admin.members.import') }}" enctype="multipart/form-data" class="stack">@csrf
     <h2>Import citizen accounts</h2>
     <p class="muted small">Upload a CSV with <b>name</b> and <b>email</b> columns. Use the full name in the name column (for example, first and last name together). Emails must be unique within the CSV. Existing citizen accounts in the file are added to the Victoria masterlist; non-citizen accounts cannot be imported as citizens.</p>
-    <p class="muted small">New accounts receive a six-digit temporary sign-in code by email and must choose a new password at first sign-in. Existing citizen accounts are added without changing their passwords. Limit: 20 citizens per import.</p>
+    <p class="muted small">New accounts remain inactive until the citizen requests an email activation code and uses it to sign in. They will set a password after activation. Existing citizen accounts are added without changing their passwords. Limit: 20 citizens per import.</p>
     <div class="field">
       <label for="citizens-csv">CSV file *</label>
       <div class="csv-file-row">

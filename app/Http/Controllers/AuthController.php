@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\EmailOtpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -81,6 +82,63 @@ class AuthController extends Controller
         return $this->redirectToOwnArea($request, $user);
     }
 
+    public function loginWithCitizenOtp(Request $request, EmailOtpService $emailOtpService)
+    {
+        $request->merge([
+            'otp' => preg_replace('/\D+/', '', (string) $request->input('otp', '')),
+        ]);
+
+        $data = $request->validate([
+            'otp_identity' => ['required', 'email', 'max:190'],
+            'otp' => ['required', 'digits:6'],
+        ], [
+            'otp_identity.required' => 'Please enter the email address linked to your citizen account.',
+            'otp_identity.email' => 'Please enter a valid email address.',
+            'otp.required' => 'Please enter the 6-digit activation code.',
+            'otp.digits' => 'The activation code must be 6 digits.',
+        ]);
+
+        $email = strtolower(trim($data['otp_identity']));
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->where('role', 'citizen')
+            ->where('is_victoria_masterlist', true)
+            ->where('is_active', false)
+            ->where('status', 'pending')
+            ->first();
+
+        if (! $user || ! $emailOtpService->verify($user->email, 'citizen_activation', $data['otp'])) {
+            return back()
+                ->withInput(['otp_identity' => $email])
+                ->withErrors([
+                    'otp' => 'The activation code is incorrect or expired. Please request a new code.',
+                ]);
+        }
+
+        $user->forceFill([
+            'is_active' => true,
+            'status' => 'active',
+            'verified_at' => now(),
+            'email_verified_at' => now(),
+            'last_login_at' => now(),
+            'must_change_password' => true,
+        ])->save();
+
+        $request->session()->forget(['staff_verification_user_id', 'password_reset', 'citizen_otp_identity']);
+        $request->session()->regenerate();
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        AuditLogger::security('Citizen account activated', 'Email OTP verification', $user);
+        AuditLogger::activity('Signed in', 'Email OTP (account activation)', $user);
+
+        if ($user->must_change_password) {
+            return redirect()->route('password.force');
+        }
+
+        return $this->redirectToOwnArea($request, $user);
+    }
+
     /** Citizen · 02 Required password change screen. */
     public function showForcePasswordChange(Request $request)
     {
@@ -106,7 +164,7 @@ class AuthController extends Controller
 
         if (Hash::check($data['password'], $user->password)) {
             return back()->withErrors([
-                'password' => 'Choose a password different from your temporary one.',
+                'password' => 'Choose a new password different from your current one.',
             ]);
         }
 
@@ -116,7 +174,7 @@ class AuthController extends Controller
             'password_changed_at' => now(),
         ])->save();
 
-        AuditLogger::security('Password changed', 'Required temporary password replacement', $user);
+        AuditLogger::security('Password changed', 'Required first-sign-in password setup', $user);
 
         return redirect()
             ->route($user->homeRoute())

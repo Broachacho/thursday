@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
-/** Creates, sends, and checks one-time email codes for staff verification and password reset. */
+/** Creates, sends, and checks one-time email codes for account verification and password reset. */
 class EmailOtpService
 {
     private const CODE_MINUTES = 10;
@@ -21,6 +21,7 @@ class EmailOtpService
     {
         if (! in_array($purpose, [
             'citizen_registration',
+            'citizen_activation',
             'staff_registration',
             'password_reset',
             'account_email',

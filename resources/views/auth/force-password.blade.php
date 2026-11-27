@@ -2,13 +2,13 @@
 @section('title', 'Set your new password')
 
 @section('content')
-<p class="split-eyebrow">CITIZEN ACCOUNT · STEP 2 OF 2</p>
+<p class="split-eyebrow">CITIZEN ACCOUNT SETUP</p>
 <h1 class="split-heading">Set your new password</h1>
-<p class="split-lead">Replace your temporary password with a password only you know.</p>
+<p class="split-lead">Choose a password for future sign-ins.</p>
 
 <div class="split-callout">
     <strong>Password change required</strong>
-    Complete this step to access your account. Your temporary password will no longer work.
+    Complete this step to finish activating your account and access its features.
 </div>
 
 <form method="POST" action="{{ route('password.force.update') }}" novalidate data-server-validation>
@@ -33,7 +33,7 @@
     <div class="split-hint" style="margin-bottom:18px">
         <strong style="display:block;color:#374151;margin-bottom:2px">For a stronger password</strong>
         Use at least 8 characters.<br>
-        Choose a password different from your temporary one.
+        Choose a password that only you know.
     </div>
 
     <button type="submit" class="split-btn split-btn-gold">Save password &amp; continue</button>

@@ -23,6 +23,49 @@ class RegisterController extends Controller
         return $this->redirectToCitizenMasterlist();
     }
 
+    public function showCitizenActivation()
+    {
+        return view('auth.citizen-activate');
+    }
+
+    public function sendCitizenActivationCode(Request $request, EmailOtpService $emailOtpService)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:190'],
+        ], [
+            'email.required' => 'Please enter the email address linked to your citizen account.',
+            'email.email' => 'Please enter a valid email address.',
+        ]);
+
+        $email = strtolower(trim($data['email']));
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->where('role', 'citizen')
+            ->where('is_victoria_masterlist', true)
+            ->where('is_active', false)
+            ->where('status', 'pending')
+            ->first();
+
+        if ($user) {
+            try {
+                $emailOtpService->send($user->email, 'citizen_activation');
+            } catch (ValidationException $exception) {
+                $message = $exception->errors()['otp'][0] ?? 'The activation email could not be sent.';
+
+                return back()->withInput()->withErrors(['email' => $message]);
+            }
+        }
+
+        $redirect = redirect()->route('login')->with(
+            'status',
+            'If that email belongs to a citizen account awaiting activation, a sign-in code has been sent.'
+        );
+
+        $redirect->with('citizen_otp_identity', $email);
+
+        return $redirect;
+    }
+
     /** Staff · 01 Register */
     public function showStaff()
     {
@@ -181,7 +224,7 @@ class RegisterController extends Controller
     {
         return redirect()->route('login')->with(
             'status',
-            'Citizen accounts are provided by Municipal Hall from the Victoria masterlist. Sign in with the temporary password emailed to you or contact Municipal Hall.'
+            'Citizen accounts are provided by Municipal Hall from the Victoria masterlist. If you have an account, activate it to receive a one-time sign-in code.'
         );
     }
 
