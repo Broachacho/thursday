@@ -17,6 +17,10 @@ class EnsureCitizen
             return redirect()->route($user->homeRoute());
         }
 
+        if ($user && $user->must_change_password) {
+            return redirect()->route('password.force');
+        }
+
         return $next($request);
     }
 }

@@ -53,7 +53,9 @@ class SystemHealthController extends Controller
                     $lastChecked->copy()->startOfMonth(),
                     $lastChecked,
                 ])->count();
-                $citizenCount = User::where('role', 'citizen')->count();
+                $citizenCount = User::where('role', 'citizen')
+                    ->where('is_victoria_masterlist', true)
+                    ->count();
                 $sbMemberCount = User::where('role', 'sb_member')
                     ->where('is_active', true)
                     ->where('status', 'active')

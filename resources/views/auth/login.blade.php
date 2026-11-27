@@ -39,7 +39,7 @@
 </form>
 
 <div class="split-center-note" style="margin-top:20px">
-    New citizen? <a class="split-link" href="{{ route('register') }}">Create citizen account</a><br>
+    Citizen accounts are provided by Municipal Hall from the Victoria masterlist.<br>
     <span style="display:inline-block;margin-top:6px">
         Municipal Staff? <a class="split-link" href="{{ route('staff.register') }}">Register as Municipal Staff</a>
     </span>

@@ -25,8 +25,8 @@
   </a>
   <a class="card kpi-card" href="{{ route('admin.members.index', ['role' => 'citizen']) }}">
     <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($citizenCount) : '—' }}</div>
-    <h2 class="kpi-label">Citizens</h2>
-    <p class="kpi-detail">Registered citizen accounts</p>
+    <h2 class="kpi-label">Victoria masterlist</h2>
+    <p class="kpi-detail">Authorized citizen accounts</p>
   </a>
   <a class="card kpi-card" href="{{ route('admin.members.index', ['role' => 'sb_member']) }}">
     <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($sbMemberCount) : '—' }}</div>

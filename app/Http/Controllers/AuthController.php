@@ -49,6 +49,14 @@ class AuthController extends Controller
                 ]);
         }
 
+        if ($user->role === 'citizen' && ! $user->is_victoria_masterlist) {
+            return back()
+                ->withInput($request->only('identity', 'remember'))
+                ->withErrors([
+                    'identity' => 'The account or password is incorrect.',
+                ]);
+        }
+
         if ($user->status !== 'active' || ! $user->is_active) {
             return back()
                 ->withInput($request->only('identity', 'remember'))

@@ -23,7 +23,6 @@
     <div class="members-actions">
       <a class="btn" href="{{ route('admin.members.import-template') }}">CSV template</a>
       <button type="button" class="btn" data-open="importCitizens">Import citizens CSV</button>
-      <button type="button" class="btn primary" data-open="createAccount">Create account</button>
     </div>
   </div>
   <table class="table responsive-table" data-sortable>
@@ -34,7 +33,7 @@
       <tr>
         <td data-label="Account"><div class="value-sm">{{ $member->name }}</div><div class="muted small">{{ $member->email ?: $member->mobile }}</div></td>
         <td data-label="Username">{{ $member->username }}</td>
-        <td data-label="Role"><span class="tag">{{ $member->roleLabel() }}</span></td>
+        <td data-label="Role"><span class="tag">{{ $member->roleLabel() }}</span>@if($member->role === 'citizen')<div class="muted small">{{ $member->is_victoria_masterlist ? 'Victoria masterlist' : 'Not on Victoria masterlist' }}</div>@endif</td>
         <td data-label="Status"><span class="pill {{ $member->is_active?'green':'grey' }}">{{ ucfirst($member->status ?: ($member->is_active?'active':'deactivated')) }}</span></td>
         <td data-label="Actions">
           <details class="row-actions">
@@ -109,22 +108,11 @@
 @endif
 @endforeach
 
-<dialog id="createAccount" class="dialog">
-  <form method="POST" action="{{ route('admin.members.store') }}" class="stack">@csrf
-    <h2>Create account</h2><p class="muted small">New accounts are created as citizens.</p>
-    <div class="field"><label for="cn">Full name *</label><input id="cn" name="name" required></div>
-    <div class="field"><label for="cu">Username *</label><input id="cu" name="username" required></div>
-    <div class="field"><label for="ce">Email * (required for email verification)</label><input id="ce" type="email" name="email" required></div>
-    <div class="field"><label for="cm">Mobile (optional)</label><input id="cm" name="mobile"></div>
-    <div class="actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button><button type="submit" class="btn primary">Create account</button></div>
-  </form>
-</dialog>
-
 <dialog id="importCitizens" class="dialog dialog-wide">
   <form method="POST" action="{{ route('admin.members.import') }}" enctype="multipart/form-data" class="stack">@csrf
     <h2>Import citizen accounts</h2>
-    <p class="muted small">Upload a CSV with <b>name</b> and <b>email</b> columns. Use the full name in the name column (for example, first and last name together). Email addresses must be unique. Other columns (including role, password, and status) are ignored. Every imported account is created as a citizen.</p>
-    <p class="muted small">A six-digit temporary sign-in code will be emailed to each citizen. They must choose a new password at first sign-in. Limit: 20 citizens per import.</p>
+    <p class="muted small">Upload a CSV with <b>name</b> and <b>email</b> columns. Use the full name in the name column (for example, first and last name together). Emails must be unique within the CSV. Existing citizen accounts in the file are added to the Victoria masterlist; non-citizen accounts cannot be imported as citizens.</p>
+    <p class="muted small">New accounts receive a six-digit temporary sign-in code by email and must choose a new password at first sign-in. Existing citizen accounts are added without changing their passwords. Limit: 20 citizens per import.</p>
     <div class="field">
       <label for="citizens-csv">CSV file *</label>
       <div class="csv-file-row">

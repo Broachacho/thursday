@@ -17,7 +17,7 @@
         <nav class="legal-navigation" aria-label="Legal pages">
             <a href="{{ route('terms.show') }}">Terms of Use</a>
             <a href="{{ route('privacy.show') }}">Privacy Policy</a>
-            <a class="legal-nav-cta" href="{{ route('register') }}">Create an account</a>
+            <a class="legal-nav-cta" href="{{ route('login') }}">Sign in</a>
         </nav>
     </header>
     <main class="legal-main">

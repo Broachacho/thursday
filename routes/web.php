@@ -25,12 +25,9 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1')->name('login.attempt');
 
-    // Citizen self-chosen password registration + one-time email verification
+    // Citizen accounts are provisioned from the Victoria masterlist by Municipal Hall.
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:6,1')->name('register.attempt');
-    Route::get('/register/verify', [RegisterController::class, 'verifyPage'])->name('register.verify');
-    Route::post('/register/verify', [RegisterController::class, 'verify'])->middleware('throttle:6,1')->name('register.verify.attempt');
-    Route::post('/register/verify/resend', [RegisterController::class, 'resendVerification'])->middleware('throttle:3,1')->name('register.verify.resend');
 
     // Staff registration includes one-time email verification and admin approval.
     Route::get('/staff/register', [RegisterController::class, 'showStaff'])->name('staff.register');
@@ -66,7 +63,7 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     Route::get('/ordinances/{ordinance}/preview', [ConcernController::class, 'previewOrdinance'])->name('ordinances.preview');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
@@ -127,7 +124,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'auth.session', 'act
     Route::get('accounts/import-template', [MemberController::class, 'citizenCsvTemplate'])->name('members.import-template');
     Route::post('accounts/import', [MemberController::class, 'importCitizens'])->name('members.import');
     Route::delete('accounts/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
-    Route::post('accounts', [MemberController::class, 'store'])->name('members.store');
     Route::put('accounts/{member}', [MemberController::class, 'update'])->name('members.update');
     Route::post('accounts/{member}/approve', [MemberController::class, 'approve'])->name('members.approve');
     Route::post('accounts/{member}/decline', [MemberController::class, 'decline'])->name('members.decline');

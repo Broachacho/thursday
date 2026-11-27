@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\AuditLog;
 use App\Services\AuditLogger;
 use App\Services\EmailOtpService;
-use App\Support\TemporaryPasswordGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -18,32 +17,6 @@ use Illuminate\Validation\ValidationException;
 /** Admin page for checking and removing accounts. */
 class MemberController extends Controller
 {
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'name' => ['required','string','max:120'],
-            'username' => ['required','string','alpha_dash','max:60','unique:users,username'],
-            'email' => ['required','email','max:190','unique:users,email'],
-            'mobile' => ['nullable','string','max:32','unique:users,mobile'],
-        ]);
-        $temporary = TemporaryPasswordGenerator::generate();
-        $member = User::create([
-            'name' => $data['name'],
-            'username' => $data['username'],
-            'email' => $data['email'] ?? null,
-            'mobile' => $data['mobile'] ?? null,
-            'password' => Hash::make($temporary),
-            'role' => 'citizen',
-            'is_active' => true,
-            'status' => 'active',
-            'password_changed_at' => now(),
-            'verified_at' => now(),
-        ]);
-        AuditLogger::security('Account created', $member->username.' · '.$member->roleLabel());
-
-        return back()->with('status','Account created.')->with('temporary_password',$temporary);
-    }
-
     public function citizenCsvTemplate()
     {
         return response()->streamDownload(function () {
@@ -141,8 +114,25 @@ class MemberController extends Controller
                 ]);
             }
 
-            if (isset($seenEmails[$email]) || User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            if (isset($seenEmails[$email])) {
                 return back()->withErrors(['citizen_import' => "CSV row {$line}: the email address is already in use."]);
+            }
+
+            $existingUser = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+            if ($existingUser && $existingUser->role !== 'citizen') {
+                return back()->withErrors(['citizen_import' => "CSV row {$line}: the email belongs to a non-citizen account."]);
+            }
+
+            $seenEmails[$email] = true;
+            if ($existingUser) {
+                $prepared[] = [
+                    'line' => $line,
+                    'name' => $name,
+                    'username' => $existingUser->username,
+                    'email' => $email,
+                    'existing_user_id' => $existingUser->id,
+                ];
+                continue;
             }
 
             if ($username === '') {
@@ -162,17 +152,40 @@ class MemberController extends Controller
                 return back()->withErrors(['citizen_import' => "CSV row {$line}: the username is already in use."]);
             }
 
-            $seenEmails[$email] = true;
             $seenUsernames[strtolower($username)] = true;
             $prepared[] = [
                 'line' => $line,
                 'name' => $name,
                 'username' => $username,
                 'email' => $email,
+                'existing_user_id' => null,
             ];
         }
 
+        $addedToMasterlist = 0;
+        $createdAccounts = 0;
         foreach ($prepared as $index => $citizen) {
+            if ($citizen['existing_user_id'] !== null) {
+                $existingUser = User::query()
+                    ->whereKey($citizen['existing_user_id'])
+                    ->where('role', 'citizen')
+                    ->first();
+
+                if (! $existingUser) {
+                    return back()->withErrors([
+                        'citizen_import' => "CSV row {$citizen['line']}: the existing account changed during import. Please upload the CSV again.",
+                    ]);
+                }
+
+                if (! $existingUser->is_victoria_masterlist) {
+                    $existingUser->forceFill(['is_victoria_masterlist' => true])->save();
+                    AuditLogger::security('Citizen added to Victoria masterlist', $existingUser->username);
+                    $addedToMasterlist++;
+                }
+
+                continue;
+            }
+
             $temporaryCode = (string) random_int(100000, 999999);
             $user = new User([
                 'name' => $citizen['name'],
@@ -180,6 +193,7 @@ class MemberController extends Controller
                 'email' => $citizen['email'],
                 'password' => $temporaryCode,
                 'must_change_password' => true,
+                'is_victoria_masterlist' => true,
                 'is_active' => true,
                 'status' => 'active',
                 'password_changed_at' => null,
@@ -194,7 +208,7 @@ class MemberController extends Controller
                 $user->delete();
                 $detail = collect($exception->errors())->flatten()->first();
                 $remaining = count($prepared) - $index - 1;
-                $message = "Import stopped after {$index} account(s): email delivery failed for CSV row {$citizen['line']}. This row was not added";
+                $message = "Import stopped after {$createdAccounts} new account(s): email delivery failed for CSV row {$citizen['line']}. This row was not added";
                 if ($remaining > 0) {
                     $message .= " and {$remaining} remaining row(s) were not processed";
                 }
@@ -207,9 +221,11 @@ class MemberController extends Controller
             }
 
             AuditLogger::security('Citizen account imported', $citizen['username']);
+            $addedToMasterlist++;
+            $createdAccounts++;
         }
 
-        return back()->with('status', count($prepared).' citizen account(s) imported. A temporary sign-in code was emailed to each account.');
+        return back()->with('status', count($prepared).' citizen row(s) processed; '.$addedToMasterlist.' citizen account(s) newly added to Victoria masterlist. Temporary sign-in codes were emailed only to newly created accounts.');
     }
 
     public function update(Request $request, User $member)

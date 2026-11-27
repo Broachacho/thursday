@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** Runs on every protected page. If the account was deactivated, sign it out. */
+/** Enforces active status and Victoria masterlist eligibility on protected pages. */
 class EnsureAccountActive
 {
     /** Let the request through only if the account is still active. */
@@ -14,10 +14,20 @@ class EnsureAccountActive
     {
         $user = $request->user();
 
-        if ($user && ($user->status !== 'active' || ! $user->is_active)) {
+        $notOnMasterlist = $user
+            && $user->role === 'citizen'
+            && ! $user->is_victoria_masterlist;
+
+        if ($user && ($user->status !== 'active' || ! $user->is_active || $notOnMasterlist)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+
+            if ($notOnMasterlist) {
+                return redirect()->route('login')->withErrors([
+                    'identity' => 'This account is not on the Victoria citizen masterlist. Please contact the Municipal Hall.',
+                ]);
+            }
 
             return redirect()->route('login')->withErrors(['email' => 'This account is not active. Please contact the Municipal Hall.']);
         }

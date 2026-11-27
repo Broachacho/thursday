@@ -12,7 +12,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name', 'first_name', 'last_name', 'username', 'employee_id',
-        'email', 'mobile', 'password', 'must_change_password', 'is_active', 'status',
+        'email', 'mobile', 'password', 'must_change_password', 'is_victoria_masterlist', 'is_active', 'status',
         'password_changed_at', 'verified_at', 'terms_accepted_at', 'last_login_at',
         'role',
     ];
@@ -24,6 +24,7 @@ class User extends Authenticatable
         return [
             'password'             => 'hashed',
             'must_change_password' => 'boolean',
+            'is_victoria_masterlist' => 'boolean',
             'is_active'            => 'boolean',
             'password_changed_at'  => 'datetime',
             'verified_at'          => 'datetime',
