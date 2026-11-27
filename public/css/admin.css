@@ -53,8 +53,9 @@ h3{font-size:15px;font-weight:600;margin:22px 0 2px}
 .health-grid>.card:hover{border-color:#b9c9e0;box-shadow:0 6px 16px rgba(11,42,91,.08)}
 .health-grid>.card>p.muted{margin:4px 0 0}
 .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
-.kpi-grid>.kpi-card{min-width:0;margin-bottom:0;padding:16px 18px;border:1px solid rgba(42,90,140,.22);border-radius:12px;background:var(--blue-bg);box-shadow:0 3px 12px rgba(20,32,54,.04);transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
-.kpi-grid>.kpi-card:hover{border-color:var(--blue);background:#edf5ff;box-shadow:0 8px 18px rgba(42,90,140,.12)}
+.kpi-grid>.kpi-card{display:flex;min-width:0;min-height:108px;margin-bottom:0;padding:16px 18px;flex-direction:column;justify-content:center;border:1px solid rgba(42,90,140,.22);border-radius:12px;background:var(--blue-bg);box-shadow:0 3px 12px rgba(20,32,54,.04);text-decoration:none;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
+.kpi-grid>.kpi-card:hover{transform:translateY(-2px);border-color:var(--blue);background:#edf5ff;box-shadow:0 8px 18px rgba(42,90,140,.12)}
+.kpi-grid>.kpi-card:focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
 .kpi-value{margin:0;color:var(--blue);font-size:28px;font-weight:700;line-height:1.1}
 .kpi-label{margin:6px 0 0;font-size:12px;font-weight:400;line-height:1.45;color:var(--muted)}
 .kpi-detail{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
@@ -182,6 +183,27 @@ select{width:auto;min-width:130px;padding:7px 10px}
 .role-nav .nav-link{white-space:nowrap}
 form.row-split{flex-wrap:wrap}
 .row-split input[type=search]{flex:1 1 220px;min-width:0}
+.barangay-filters{
+  display:grid;
+  grid-template-columns:minmax(220px,1fr) 220px auto auto auto;
+  align-items:center;
+  gap:12px;
+  margin-bottom:16px
+}
+.barangay-filters input[type=search],
+.barangay-filters select{min-width:0;width:100%}
+.barangay-filters select{min-width:220px}
+.barangay-filters .btn{white-space:nowrap}
+.barangay-filters .primary{justify-self:end}
+
+@media (max-width:760px){
+  .barangay-filters{
+    grid-template-columns:1fr 1fr;
+  }
+  .barangay-filters input[type=search],
+  .barangay-filters select{grid-column:1/-1}
+  .barangay-filters .primary{justify-self:stretch}
+}
 
 @media (max-width:1120px){
   .role-main.admin-main{padding:24px}

@@ -24,10 +24,18 @@
       </div>
     </div>
     <div class="stats">
-      <div class="card stat"><div class="num">{{ $stats['total'] }}</div><div class="lbl">My Concerns</div></div>
-      <div class="card stat"><div class="num">{{ $stats['under_review'] }}</div><div class="lbl">Under Review</div></div>
-      <div class="card stat"><div class="num">{{ $stats['reviewed'] }}</div><div class="lbl">Reviewed</div></div>
-      <div class="card stat"><div class="num">{{ $stats['resolved'] }}</div><div class="lbl">Resolved</div></div>
+      <a class="card stat {{ !($filters['status'] ?? '') ? 'active-kpi' : '' }}" href="{{ route('citizen.dashboard') }}">
+        <div class="lbl">My Concerns</div><div class="num">{{ $stats['total'] }}</div><div class="detail">All submissions</div>
+      </a>
+      <a class="card stat {{ ($filters['status'] ?? '') === 'under_review' ? 'active-kpi' : '' }}" href="{{ route('citizen.dashboard', ['status' => 'under_review']) }}">
+        <div class="lbl">Under Review</div><div class="num">{{ $stats['under_review'] }}</div><div class="detail">Need follow-up</div>
+      </a>
+      <a class="card stat {{ ($filters['status'] ?? '') === 'reviewed' ? 'active-kpi' : '' }}" href="{{ route('citizen.dashboard', ['status' => 'reviewed']) }}">
+        <div class="lbl">Reviewed</div><div class="num">{{ $stats['reviewed'] }}</div><div class="detail">Staff reviewed</div>
+      </a>
+      <a class="card stat {{ ($filters['status'] ?? '') === 'resolved' ? 'active-kpi' : '' }}" href="{{ route('citizen.dashboard', ['status' => 'resolved']) }}">
+        <div class="lbl">Resolved</div><div class="num">{{ $stats['resolved'] }}</div><div class="detail">Completed</div>
+      </a>
     </div>
   </section>
 

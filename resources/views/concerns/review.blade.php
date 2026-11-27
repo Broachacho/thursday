@@ -7,31 +7,38 @@
 <p class="lead">Please check the details below. You can still make changes before sending your report.</p>
 
 <div class="grid review-layout">
-  <section class="card">
-    <div class="card-head">
+  <section class="card review-report">
+    <div class="card-head review-report-header">
       <h2>Your report</h2>
-      <a class="btn" href="{{ route('concerns.create') }}" style="padding:8px 14px;font-size:12px">Edit details</a>
+      <a class="btn review-edit-btn" href="{{ route('concerns.create') }}">Edit details</a>
     </div>
-    <div class="sub" style="text-transform:uppercase;letter-spacing:.05em;margin-bottom:0;font-size:10px">Original concern</div>
-    <div class="quote">{{ $draft['concern'] }}</div>
+    <div class="review-report-body">
+      <div class="review-report-details">
+        <div class="sub review-original-label">Original concern</div>
+        <div class="quote">{{ $draft['concern'] }}</div>
 
-    <div class="kv"><div class="k">Barangay</div><div class="v">{{ $draft['barangay'] }}</div></div>
-    <div class="kv"><div class="k">Location</div><div class="v">{{ $draft['location'] ?: 'Not provided' }}</div></div>
-    <div class="kv"><div class="k">Categories • One concern, multiple categories</div>
-      <div class="chips" style="margin-top:6px">
-        @foreach($keys as $k)<span class="chip {{ $cats[$k]['cls'] }}">{{ $cats[$k]['label'] }}</span>@endforeach
-      </div>
-    </div>
-    <div class="kv">
-      <div class="k">Photo</div>
-      @if(!empty($draft['photo_path']))
-        <div class="review-photo">
-          <img src="{{ route('concerns.draft-photo') }}" alt="Photo attached to this concern">
+        <div class="review-report-meta">
+          <div class="kv"><div class="k">Barangay</div><div class="v">{{ $draft['barangay'] }}</div></div>
+          <div class="kv"><div class="k">Location</div><div class="v">{{ $draft['location'] ?: 'Not provided' }}</div></div>
         </div>
-        <div class="v photo-name">{{ $draft['photo_name'] }}</div>
-      @else
-        <div class="v">No photo attached</div>
-      @endif
+        <div class="kv">
+          <div class="k">Categories • One concern, multiple categories</div>
+          <div class="chips review-category-chips">
+            @foreach($keys as $k)<span class="chip {{ $cats[$k]['cls'] }}">{{ $cats[$k]['label'] }}</span>@endforeach
+          </div>
+        </div>
+      </div>
+      <div class="review-photo-field">
+        <div class="k">Attached photo</div>
+        @if(!empty($draft['photo_path']))
+          <div class="review-photo">
+            <img src="{{ route('concerns.draft-photo') }}" alt="Photo attached to this concern">
+          </div>
+          <div class="v photo-name">{{ $draft['photo_name'] }}</div>
+        @else
+          <div class="v">No photo attached</div>
+        @endif
+      </div>
     </div>
   </section>
 
@@ -39,8 +46,8 @@
     <form class="card" method="POST" action="{{ route('concerns.store') }}">
       @csrf
       <h2>Before you send</h2>
-      <p class="sub" style="font-size:12px">This report will be recorded for municipal analysis and ordinance matching. Authorized staff will review the match before taking any next step.</p>
-      <div class="notice" style="margin-top:0">Keep your reference number after submission. Your report is not yet submitted.</div>
+      <p class="sub review-before-copy">This report will be recorded for municipal analysis and ordinance matching. Authorized staff will review the match before taking any next step.</p>
+      <div class="notice review-reference-notice">Keep your reference number after submission. Your report is not yet submitted.</div>
       @error('submission_limit')<div class="error show" role="alert">{{ $message }}</div>@enderror
       <label class="check"><input type="checkbox" id="agree" name="agree" value="1"> <span>I have checked these details and understand they will be shared with authorized municipal staff.</span></label>
       @error('agree')<div class="error show">{{ $message }}</div>@enderror

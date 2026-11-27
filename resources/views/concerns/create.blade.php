@@ -17,54 +17,6 @@
 
     <div class="concern-form-grid">
       <div class="concern-form-column concern-form-left">
-        <div class="concern-form-field barangay-field">
-          <label class="field" for="barangay">Barangay *</label>
-          <select id="barangay" name="barangay" class="{{ $errors->has('barangay') ? 'invalid' : '' }}" required>
-            <option value="">Select barangay</option>
-            @foreach($barangays as $b)
-              <option value="{{ $b }}" @selected($v('barangay') === $b)>{{ $b }}</option>
-            @endforeach
-          </select>
-          <div class="hint">Choose where the concern happened.</div>
-          @error('barangay')<div class="error show">{{ $message }}</div>@enderror
-        </div>
-
-        <div class="concern-form-field location-field">
-          <label class="field" for="location">Location or landmark (optional)</label>
-          <button type="button" class="btn location-picker-btn" id="openLocation">
-            <svg class="location-pin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path fill="currentColor" fill-rule="evenodd" d="M12 2a8 8 0 0 0-8 8c0 5.5 8 12 8 12s8-6.5 8-12a8 8 0 0 0-8-8Zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/>
-            </svg>
-            <span>Use map to set location</span>
-          </button>
-          <input type="text" id="location" name="location" maxlength="150" value="{{ $v('location') }}" placeholder="e.g. Near the covered court">
-          <input type="hidden" id="latitude" name="latitude" value="{{ $v('latitude') }}">
-          <input type="hidden" id="longitude" name="longitude" value="{{ $v('longitude') }}">
-          <div id="locationPanel" hidden>
-            <p class="hint" id="locationMessage" aria-live="polite">Opening location services...</p>
-            <div id="locationMap" style="height:280px;border-radius:8px;margin:8px 0"></div>
-            <div class="hint">Your pin is used to help staff find the place. Do not enter a private home address.</div>
-          </div>
-          <div class="hint">If GPS is unavailable, use the nearest barangay center and choose the barangay from the list.</div>
-          @error('location')<div class="error show">{{ $message }}</div>@enderror
-        </div>
-
-        <div class="concern-form-field photo-field">
-          <label class="field" for="photo">Photo *</label>
-          <label class="photo {{ $errors->has('photo') ? 'invalid' : '' }}" for="photo">
-            <span class="photo-icon">▣</span>
-            <span><b>Choose a photo</b><small id="photoText">{{ !empty($draft['photo_name']) ? $draft['photo_name'].' • Selected (choose another to replace it)' : 'JPG or PNG • Up to 5 MB • No photo selected' }}</small></span>
-            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png">
-          </label>
-          <div class="photo-preview" id="photoPreview" {{ empty($draft['photo_path']) ? 'hidden' : '' }}>
-            <img id="photoImage" src="{{ !empty($draft['photo_path']) ? route('concerns.draft-photo') : '' }}" alt="Selected concern photo">
-          </div>
-          @error('photo')<div class="error show">{{ $message }}</div>@enderror
-          <div class="hint" id="photoScan" aria-live="polite"></div>
-        </div>
-      </div>
-
-      <div class="concern-form-column concern-form-right">
         <div class="concern-form-field concern-description-field">
           <label class="field" for="concern">Describe your concern *</label>
           <textarea id="concern" name="concern" maxlength="2000" class="{{ $errors->has('concern') ? 'invalid' : '' }}" placeholder="What happened, where, and when?">{{ $v('concern') }}</textarea>
@@ -86,6 +38,49 @@
           <div class="hint">One concern can have multiple categories. Remove or add a category if needed.</div>
           @error('categories.*')<div class="error show">{{ $message }}</div>@enderror
         </div>
+
+        <div class="concern-form-field photo-field">
+          <label class="field" for="photo">Photo *</label>
+          <label class="photo {{ $errors->has('photo') ? 'invalid' : '' }}" for="photo">
+            <span class="photo-icon">▣</span>
+            <span><b>Choose a photo</b><small id="photoText">{{ !empty($draft['photo_name']) ? $draft['photo_name'].' • Selected (choose another to replace it)' : 'JPG or PNG • Up to 5 MB • No photo selected' }}</small></span>
+            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png">
+          </label>
+          <div class="photo-preview" id="photoPreview" {{ empty($draft['photo_path']) ? 'hidden' : '' }}>
+            <img id="photoImage" src="{{ !empty($draft['photo_path']) ? route('concerns.draft-photo') : '' }}" alt="Selected concern photo">
+          </div>
+          @error('photo')<div class="error show">{{ $message }}</div>@enderror
+          <div class="hint" id="photoScan" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="concern-form-column concern-form-right">
+        <section class="concern-location-card" aria-labelledby="locationMapTitle">
+          <div class="location-map-heading">
+            <h3 id="locationMapTitle">Pin Location on Map</h3>
+            <button type="button" class="btn location-current-btn" id="useCurrentLocation">Use my current location</button>
+          </div>
+          <p class="hint location-map-message" id="locationMessage" aria-live="polite">Click the map to place a pin, or use your current location.</p>
+          <div id="locationMap" class="location-map" role="application" aria-label="Map of Victoria. Click to place a pin or drag the marker." data-barangay-coordinates='@json(config("concerns.barangay_coordinates"))'></div>
+          <input type="hidden" id="latitude" name="latitude" value="{{ $v('latitude') }}">
+          <input type="hidden" id="longitude" name="longitude" value="{{ $v('longitude') }}">
+          <div class="concern-form-field barangay-field">
+            <label class="field" for="barangay">Select Barangay *</label>
+            <select id="barangay" name="barangay" class="{{ $errors->has('barangay') ? 'invalid' : '' }}" required>
+              <option value="">Choose Barangay...</option>
+              @foreach($barangays as $b)
+                <option value="{{ $b }}" @selected($v('barangay') === $b)>{{ $b }}</option>
+              @endforeach
+            </select>
+            @error('barangay')<div class="error show">{{ $message }}</div>@enderror
+          </div>
+          <div class="concern-form-field location-field">
+            <label class="field" for="location">Specific Landmark / Address Details</label>
+            <input type="text" id="location" name="location" maxlength="150" value="{{ $v('location') }}" placeholder="E.g., Near public market, in front of high school">
+            <div class="hint">Pin the location, then add a nearby landmark if you know one. Do not enter a private home address.</div>
+            @error('location')<div class="error show">{{ $message }}</div>@enderror
+          </div>
+        </section>
       </div>
 
       <div class="concern-form-bottom">
@@ -101,39 +96,13 @@
 </div>
 @endsection
 
+@push('head')
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+@endpush
+
 @push('scripts')
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('js/concern-map.js') }}"></script>
 <script>
-let locationMap, locationMarker;
-function setPin(lat,lng){
- document.getElementById("latitude").value=lat.toFixed(4);
- document.getElementById("longitude").value=lng.toFixed(4);
- document.getElementById("locationMessage").textContent="Location pinned. Choose the barangay separately from the dropdown.";
-}
-document.getElementById("openLocation").addEventListener("click",()=>{
- document.getElementById("locationPanel").hidden=false;
- if(!window.L){document.getElementById("locationMessage").textContent="Map could not load. Check your internet connection.";return;}
- if(locationMap)return locationMap.invalidateSize();
- locationMap=L.map("locationMap").setView([13.177,121.278],12);
- L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(locationMap);
- const start=()=>{
-  navigator.geolocation.getCurrentPosition(pos=>{
-   const lat=pos.coords.latitude,lng=pos.coords.longitude;
-   locationMap.setView([lat,lng],16);
-   locationMarker=L.marker([lat,lng],{draggable:true}).addTo(locationMap);
-   locationMarker.on("dragend",()=>{const p=locationMarker.getLatLng();setPin(p.lat,p.lng);});
-   locationMap.on("click",e=>{locationMarker.setLatLng(e.latlng);setPin(e.latlng.lat,e.latlng.lng);});
-   setPin(lat,lng);
-  },err=>{
-   const messages={1:"Location permission was denied. Select your barangay from the dropdown.",2:"Your location could not be determined. Select your barangay from the dropdown.",3:"Location lookup timed out. Select your barangay from the dropdown."};
-   document.getElementById("locationMessage").textContent=messages[err.code]||"Location is unavailable.";
-  },{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
- };
- if(!navigator.geolocation){document.getElementById("locationMessage").textContent="Geolocation is unavailable. Select your barangay from the dropdown.";return;}
- start();
- setTimeout(()=>locationMap.invalidateSize(),100);
-});
 const CATS = @json($cats);
 const $ = id => document.getElementById(id);
 let selected = @json(array_values((array) old('categories', $draft['categories'] ?? [])));

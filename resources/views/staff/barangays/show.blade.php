@@ -24,9 +24,9 @@
   {{-- Overview --}}
   <div data-panel="ov">
     <div class="stats">
-      <div class="stat"><span>Unmatched concerns</span><b>{{ $unmatched }}</b><span>Need an ordinance link</span></div>
-      <div class="stat"><span>Recurring issues</span><b>{{ $recurring }}</b><a class="small" href="{{ route('staff.recurring', ['barangay' => $name]) }}">View recurring</a></div>
-      <div class="stat dark"><span>Total concerns</span><b>{{ $total }}</b><span>All time</span></div>
+      <a class="stat" href="{{ route('staff.concerns.index', ['barangay' => $name, 'status' => 'Needs review']) }}"><span>Unmatched concerns</span><b>{{ $unmatched }}</b><span>Need an ordinance link</span></a>
+      <a class="stat" href="{{ route('staff.recurring', ['barangay' => $name]) }}"><span>Recurring issues</span><b>{{ $recurring }}</b><span>View recurring issues</span></a>
+      <a class="stat dark" href="{{ route('staff.concerns.index', ['barangay' => $name]) }}"><span>Total concerns</span><b>{{ $total }}</b><span>All time</span></a>
     </div>
     <div class="grid-main mb">
       <section class="card">

@@ -47,19 +47,19 @@
     View-only demo ordinance. This record is not legal advice.
   </div>
 
-  <div class="ordinance-sections">
-    <h2>Full ordinance text</h2>
-    @forelse($sections as $section)
-      <section>
-        <h2>{{ $section['title'] ?? 'Section '.$section['n'] }}</h2>
-        <p>{{ $section['text'] ?? '' }}</p>
-      </section>
-    @empty
-      <section>
-        <h2>Ordinance text</h2>
-        <p>No text has been added for this ordinance.</p>
-      </section>
-    @endforelse
-  </div>
+  <section class="ordinance-pdf-preview" aria-labelledby="ordinancePdfTitle">
+    <div class="ordinance-pdf-heading">
+      <h2 id="ordinancePdfTitle">Ordinance preview</h2>
+      @unless($fileAvailable)
+        <span class="ordinance-preview-note">Preview generated from the saved ordinance text.</span>
+      @endunless
+    </div>
+    <iframe
+      class="ordinance-pdf-frame"
+      src="{{ route('ordinances.preview', $ordinance) }}"
+      title="PDF preview of {{ $ordinance->number }}"
+      loading="lazy"
+    ></iframe>
+  </section>
 </article>
 @endsection

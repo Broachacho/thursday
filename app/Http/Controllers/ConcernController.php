@@ -292,7 +292,34 @@ class ConcernController extends Controller
 
     public function ordinance(Ordinance $ordinance)
     {
-        return view('concerns.ordinance', compact('ordinance'));
+        $fileAvailable = $ordinance->file_path && Storage::disk('local')->exists($ordinance->file_path);
+
+        return view('concerns.ordinance', compact('ordinance', 'fileAvailable'));
+    }
+
+    public function previewOrdinance(Ordinance $ordinance)
+    {
+        $fileAvailable = $ordinance->file_path && Storage::disk('local')->exists($ordinance->file_path);
+        $name = $fileAvailable
+            ? basename($ordinance->file_name ?: $ordinance->file_path)
+            : ($ordinance->number ?: 'ordinance');
+        $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', $name);
+        if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== 'pdf') {
+            $name .= '.pdf';
+        }
+
+        $headers = [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($fileAvailable) {
+            return response()->file(Storage::disk('local')->path($ordinance->file_path), $headers);
+        }
+
+        return response($this->buildOrdinancePdf($ordinance), 200, $headers);
     }
 
     public function downloadOrdinance(Ordinance $ordinance)

@@ -42,17 +42,17 @@ class OrdinanceController extends Controller
     {
         $data = $request->validate([
             'number'   => ['required', 'string', 'max:40', 'unique:ordinances,number'],
-            'title'    => ['required', 'string', 'max:200'],
+            'title'    => ['required', 'string', 'max:255'],
             'category' => ['required', Rule::in(array_keys(config('concerns.categories')))],
             'status'   => ['required', Rule::in(Ordinance::STATUSES)],
             'keywords' => ['required', 'string', 'max:500'],
-            'text'     => ['nullable', 'string', 'max:10000'],
-            'file'     => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'file'     => ['required', 'file', 'mimes:pdf', 'max:20480'],
         ], [
             'number.required'   => 'Please fill in the ordinance number.',
             'number.unique'     => 'An ordinance with this number already exists.',
             'title.required'    => 'Please fill in the title.',
             'keywords.required' => 'Please add at least one keyword.',
+            'file.required'     => 'Please upload the ordinance PDF.',
         ]);
 
         $keywords = collect(explode(',', $data['keywords']))
@@ -76,9 +76,8 @@ class OrdinanceController extends Controller
             'title'    => $data['title'],
             'category' => $data['category'],
             'status'   => $data['status'],
-            'version'  => 'v1',
             'keywords' => $keywords,
-            'sections' => [['n' => 1, 'title' => 'Main provisions', 'text' => trim($data['text'] ?? '') ?: 'No text added yet.']],
+            'sections' => [['n' => 1, 'title' => 'Main provisions', 'text' => 'No text added yet.']],
             'file_path' => $filePath,
             'file_name' => $fileName,
         ]);
@@ -97,6 +96,7 @@ class OrdinanceController extends Controller
 
         return view('staff.ordinances.show', [
             'ordinance'   => $ordinance,
+            'fileAvailable' => $ordinance->file_path && Storage::disk('local')->exists($ordinance->file_path),
             'linkedCount' => (clone $linked)->count(),
             'linked'      => (clone $linked)->limit(5)->get(['reference', 'barangay']),
         ]);

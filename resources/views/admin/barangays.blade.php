@@ -3,7 +3,7 @@
 @section('heading','Barangays')
 @section('lead','Maintain citizen and staff barangay records.')
 @section('content')
-<form class="card row-split" method="GET">
+<form class="card barangay-filters" method="GET">
   <input type="search" name="q" value="{{ $q }}" placeholder="Search barangay name" aria-label="Search barangays">
   <select name="status"><option value="">All statuses</option><option value="active" @selected($status==='active')>Active</option><option value="inactive" @selected($status==='inactive')>Inactive</option></select>
   <button type="submit" class="btn">Filter</button><a class="btn" href="{{ route('admin.barangays.index') }}">Reset</a>
@@ -16,8 +16,16 @@
 <tbody>
 @forelse($barangays as $barangay)
 <tr><td data-label="Name"><b>{{ $barangay->name }}</b></td><td data-label="Latitude">{{ number_format($barangay->latitude,7) }}</td><td data-label="Longitude">{{ number_format($barangay->longitude,7) }}</td><td data-label="Status"><span class="pill {{ $barangay->is_active?'green':'grey' }}">{{ $barangay->is_active?'Active':'Inactive' }}</span></td>
-<td data-label="Actions"><button type="button" class="btn small-btn" data-open="edit-b-{{ $barangay->id }}">Edit</button><form class="inline" method="POST" action="{{ route('admin.barangays.toggle',$barangay) }}">@csrf<button type="submit" class="btn small-btn">{{ $barangay->is_active?'Deactivate':'Reactivate' }}</button></form>
-@if(! $barangay->is_active)<form class="inline" method="POST" action="{{ route('admin.barangays.destroy',$barangay) }}">@csrf @method('DELETE')<button type="submit" class="btn small-btn danger">Delete</button></form>@endif</td></tr>
+<td data-label="Actions">
+  <details class="row-actions">
+    <summary class="btn small-btn" aria-label="Actions for {{ $barangay->name }}">Actions</summary>
+    <div class="row-actions-menu">
+      <button type="button" class="btn small-btn" data-open="edit-b-{{ $barangay->id }}">Edit</button>
+      <form method="POST" action="{{ route('admin.barangays.toggle',$barangay) }}">@csrf<button type="submit" class="btn small-btn">{{ $barangay->is_active?'Deactivate':'Reactivate' }}</button></form>
+      @if(! $barangay->is_active)<form method="POST" action="{{ route('admin.barangays.destroy',$barangay) }}">@csrf @method('DELETE')<button type="submit" class="btn small-btn danger">Delete</button></form>@endif
+    </div>
+  </details>
+</td></tr>
 @empty<tr><td colspan="5" class="empty">No barangays match the filters.</td></tr>@endforelse
 </tbody></table>
 <div class="row-split small muted">

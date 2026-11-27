@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{ asset('css/citizen.css') }}">
 <link rel="stylesheet" href="{{ asset('css/base.css') }}">
 <link rel="stylesheet" href="{{ asset('css/legal.css') }}">
+@stack('head')
 <script src="{{ asset('js/ui.js') }}" defer></script>
 </head>
 <body>

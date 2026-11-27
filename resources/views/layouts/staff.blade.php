@@ -54,7 +54,7 @@
 
   <main class="page role-main" id="main-content">
     @if(session('status'))<div class="callout green flash" role="status">{{ session('status') }}</div>@endif
-    @if($errors->any())
+    @if($errors->any() && !request()->routeIs('staff.ordinances.index'))
       <div class="callout amber flash" role="alert"><b>Please check the following</b>
         <ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
     @endif

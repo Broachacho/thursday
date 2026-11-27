@@ -57,19 +57,33 @@
 
 @push('modals')
 {{-- New ordinance pop-up (reopens by itself if something was not accepted) --}}
-<div class="modal-back {{ $errors->hasAny(['number', 'title', 'category', 'status', 'keywords', 'text']) ? 'open' : '' }}" id="newOrd" role="dialog" aria-modal="true" aria-labelledby="nTitle">
+<div class="modal-back {{ $errors->hasAny(['number', 'title', 'category', 'status', 'keywords', 'file']) ? 'open' : '' }}" id="newOrd" role="dialog" aria-modal="true" aria-labelledby="nTitle">
   <form class="modal" method="POST" action="{{ route('staff.ordinances.store') }}" enctype="multipart/form-data">
     @csrf
     <div class="modal-head"><h2 id="nTitle">New ordinance</h2><button type="button" data-close aria-label="Close">×</button></div>
-    <label for="nNo">Ordinance number *</label><input type="text" id="nNo" name="number" value="{{ old('number') }}" maxlength="40" placeholder="e.g. Ordinance No. 2026-003">
-    <label for="nTitleIn">Title *</label><input type="text" id="nTitleIn" name="title" value="{{ old('title') }}" maxlength="200" placeholder="e.g. Noise Control Ordinance">
+    <label for="nNo">Ordinance number *</label>
+    <input type="text" id="nNo" name="number" value="{{ old('number') }}" maxlength="40" placeholder="e.g. Ordinance No. 2026-003" class="{{ $errors->has('number') ? 'invalid' : '' }}" @if($errors->has('number')) aria-invalid="true" aria-describedby="nNoError" @endif>
+    @error('number')<div class="error show" id="nNoError" role="alert">{{ $message }}</div>@enderror
+
+    <label for="nTitleIn">Title *</label>
+    <textarea id="nTitleIn" class="ordinance-title-input {{ $errors->has('title') ? 'invalid' : '' }}" name="title" rows="3" maxlength="255" placeholder="Enter the full ordinance title" @if($errors->has('title')) aria-invalid="true" aria-describedby="nTitleError" @endif>{{ old('title') }}</textarea>
+    @error('title')<div class="error show" id="nTitleError" role="alert">{{ $message }}</div>@enderror
+
     <label for="nCat">Category</label>
-    <select id="nCat" name="category">@foreach($cats as $k => $c)<option value="{{ $k }}" @selected(old('category') === $k)>{{ $c['label'] }}</option>@endforeach</select>
+    <select id="nCat" name="category" class="{{ $errors->has('category') ? 'invalid' : '' }}" @if($errors->has('category')) aria-invalid="true" aria-describedby="nCatError" @endif>@foreach($cats as $k => $c)<option value="{{ $k }}" @selected(old('category') === $k)>{{ $c['label'] }}</option>@endforeach</select>
+    @error('category')<div class="error show" id="nCatError" role="alert">{{ $message }}</div>@enderror
+
     <label for="nStatus">Status</label>
-    <select id="nStatus" name="status">@foreach(\App\Models\Ordinance::STATUSES as $s)<option @selected(old('status') === $s)>{{ $s }}</option>@endforeach</select>
-    <label for="nKw">Keywords *</label><input type="text" id="nKw" name="keywords" value="{{ old('keywords') }}" maxlength="500" placeholder="Separate with commas, e.g. noise, karaoke, loud">
-    <label for="nText">Main text</label><textarea id="nText" name="text" maxlength="10000" placeholder="Paste the main section of the ordinance">{{ old('text') }}</textarea>
-    <label for="nFile">Ordinance PDF</label><input type="file" id="nFile" name="file" accept=".pdf,application/pdf">
+    <select id="nStatus" name="status" class="{{ $errors->has('status') ? 'invalid' : '' }}" @if($errors->has('status')) aria-invalid="true" aria-describedby="nStatusError" @endif>@foreach(\App\Models\Ordinance::STATUSES as $s)<option @selected(old('status') === $s)>{{ $s }}</option>@endforeach</select>
+    @error('status')<div class="error show" id="nStatusError" role="alert">{{ $message }}</div>@enderror
+
+    <label for="nKw">Keywords *</label>
+    <input type="text" id="nKw" name="keywords" value="{{ old('keywords') }}" maxlength="500" placeholder="Separate with commas, e.g. noise, karaoke, loud" class="{{ $errors->has('keywords') ? 'invalid' : '' }}" @if($errors->has('keywords')) aria-invalid="true" aria-describedby="nKwError" @endif>
+    @error('keywords')<div class="error show" id="nKwError" role="alert">{{ $message }}</div>@enderror
+
+    <label for="nFile">Ordinance PDF</label>
+    <input type="file" id="nFile" name="file" accept=".pdf,application/pdf" class="{{ $errors->has('file') ? 'invalid' : '' }}" @if($errors->has('file')) aria-invalid="true" aria-describedby="nFileError" @endif>
+    @error('file')<div class="error show" id="nFileError" role="alert">{{ $message }}</div>@enderror
     <div class="modal-actions">
       <button class="btn" type="button" data-close>Cancel</button>
       <button class="btn primary" type="submit">Save ordinance</button>

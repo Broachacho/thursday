@@ -63,6 +63,7 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     Route::post('/account/settings/contact/verify', [AccountController::class, 'verifyContactCode'])
         ->middleware('throttle:6,1')->name('account.settings.contact.verify');
     Route::delete('/account/settings/deactivate', [AccountController::class, 'deactivate'])->name('account.settings.deactivate');
+    Route::get('/ordinances/{ordinance}/preview', [ConcernController::class, 'previewOrdinance'])->name('ordinances.preview');
 });
 
 Route::middleware('auth')->group(function () {

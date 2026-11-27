@@ -14,7 +14,7 @@
   </div>
 </div>
 <div class="kpi-grid">
-  <section class="card kpi-card">
+  <a class="card kpi-card" href="{{ route('admin.members.index') }}">
     <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($totalUsers) : '—' }}</div>
     <h2 class="kpi-label">Total Users</h2>
     @if($kpiMetricsAvailable)
@@ -22,22 +22,22 @@
     @else
       <p class="kpi-detail">Count unavailable</p>
     @endif
-  </section>
-  <section class="card kpi-card">
+  </a>
+  <a class="card kpi-card" href="{{ route('admin.members.index', ['role' => 'citizen']) }}">
     <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($citizenCount) : '—' }}</div>
     <h2 class="kpi-label">Citizens</h2>
     <p class="kpi-detail">Registered citizen accounts</p>
-  </section>
-  <section class="card kpi-card">
+  </a>
+  <a class="card kpi-card" href="{{ route('admin.members.index', ['role' => 'sb_member']) }}">
     <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($sbMemberCount) : '—' }}</div>
     <h2 class="kpi-label">SB Members</h2>
     <p class="kpi-detail">Active council</p>
-  </section>
-  <section class="card kpi-card">
+  </a>
+  <a class="card kpi-card" href="{{ route('staff.concerns.index') }}">
     <div class="kpi-value">{{ $kpiMetricsAvailable ? number_format($totalConcerns) : '—' }}</div>
     <h2 class="kpi-label">Total Concerns</h2>
     <p class="kpi-detail">{{ $kpiMetricsAvailable ? number_format($resolvedConcerns).' resolved' : 'Count unavailable' }}</p>
-  </section>
+  </a>
 </div>
 <div class="grid-2 health-grid">
   <section class="card">
