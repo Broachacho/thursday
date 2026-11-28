@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     // Short names for our middleware, used in routes/web.php (for example 'citizen' or 'permission:admin')
     ->withMiddleware(function (Middleware $middleware) {
+        // Railway terminates HTTPS at its proxy; trust it so asset() and url() generate https:// links
+        $middleware->trustProxies(at: '*');
         $middleware->alias([
             'permission' => \App\Http\Middleware\EnsurePermission::class,
             'active'     => \App\Http\Middleware\EnsureAccountActive::class,
