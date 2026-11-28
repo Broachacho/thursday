@@ -4,7 +4,9 @@
     "description": "Victoria backend: admin area",
     "require": {
         "php": "^8.4",
-        "laravel/framework": "^13.0"
+        "google/apiclient": "^2.20",
+        "laravel/framework": "^13.0",
+        "resend/resend-laravel": "^1.7"
     },
     "autoload": {
         "psr-4": {
